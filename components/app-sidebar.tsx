@@ -81,7 +81,7 @@ const data = {
     		items: [
         		{
             	title: "Daftar Kategori",
-           		url: "/peminjaman-asset/kategori",
+           		url: "/peminjaman-asset/daftar-kategori",
         		},
         		{
             	title: "Daftar Asset",
@@ -89,11 +89,11 @@ const data = {
         		},
         		{
             	title: "Daftar Peminjaman",
-            	url: "/peminjaman-asset/peminjaman",
+            	url: "/peminjaman-asset/daftar-peminjaman",
         		},
         		{
             	title: "Daftar Pengembalian",
-            	url: "/peminjaman-asset/pengembalian",
+            	url: "/peminjaman-asset/daftar-pengembalian",
         		},
     		],
 		},

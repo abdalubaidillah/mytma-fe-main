@@ -1,0 +1,18 @@
+services:
+    tema-nextjs-dev:
+        container_name: tema-nextjs-dev
+        build:
+            context: .
+            dockerfile: Dockerfile.dev
+        ports:
+            - "3000:3000"
+        volumes:
+            - .:/app
+            - bun_cache:/root/.bun
+        environment:
+            NODE_ENV: development
+        command: sh -c "bun run dev"
+
+volumes:
+    bun_cache:
+        

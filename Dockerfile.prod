@@ -1,0 +1,41 @@
+FROM oven/bun:latest AS base
+
+WORKDIR /app
+
+##############
+# INSTALL STAGE
+FROM base AS install
+
+# Copy package.json, package-lock.json, and bun.lockb (if exists)
+COPY package*.json bun.lock ./
+
+# Install dependencies
+RUN bun install --frozen-lockfile
+
+#############
+# BUILD STAGE
+FROM base AS build
+
+# Copy node_modules from install stage
+COPY --from=install /app/node_modules ./node_modules/
+
+# Copy the rest of the application
+COPY . .
+
+# Build app
+ENV NODE_ENV=production
+RUN bun run build
+
+##############
+# RUNNER STAGE
+FROM base AS runner
+
+COPY --from=build /app/.next ./.next
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/public ./public
+COPY --from=build /app/package.json .
+
+# Start app in production mode
+EXPOSE 3000
+ENV NODE_ENV=production
+CMD ["bun", "run", "start"]

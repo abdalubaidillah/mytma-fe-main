@@ -1,0 +1,11 @@
+{
+  "name": "HR-ATT-2026-02349",
+  "employee": "TMAN-01-2108",
+  "employee_name": "Devira Oktavia",
+  "attendance_date": "2026-10-23",
+  "status": "On Leave",
+  "shift": null,
+  "custom_work_location": null,
+  "working_hours": 0,
+  "docstatus": 1
+}

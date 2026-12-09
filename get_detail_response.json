@@ -1,0 +1,98 @@
+{
+  "message": {
+    "status": "success",
+    "message": "Employee detail retrieved successfully",
+    "data": {
+      "employee": {
+        "name": "TMAN-0001-0107",
+        "employee_name": "muhammad deni yordan",
+        "first_name": "muhammad",
+        "middle_name": "deni",
+        "last_name": "yordan",
+        "gender": "Male",
+        "date_of_birth": "1980-01-01",
+        "salutation": "Mr",
+        "marital_status": "",
+        "blood_group": "",
+        "department": "Operations - TMAD",
+        "designation": "Engineer",
+        "employment_type": "Contract",
+        "reports_to": "HR-EMP-00027",
+        "branch": null,
+        "grade": null,
+        "company": "Tech Mayantara Asia (Demo)",
+        "status": "Active",
+        "date_of_joining": "2026-07-01",
+        "cell_number": null,
+        "personal_email": null,
+        "user_id": null,
+        "current_address": null,
+        "permanent_address": null,
+        "person_to_be_contacted": null,
+        "emergency_phone_number": null,
+        "relation": null,
+        "image": null
+      },
+      "leave_balance": [
+        {
+          "leave_type": "Cuti Sakit",
+          "allocated": null,
+          "balance": 0,
+          "used": null
+        },
+        {
+          "leave_type": "Cuti Tahunan",
+          "allocated": null,
+          "balance": 0,
+          "used": null
+        }
+      ],
+      "attendance_summary": {
+        "period": "2026-09-01 s/d 2026-09-30",
+        "present": 0,
+        "absent": 6,
+        "half_day": 0,
+        "on_leave": 0,
+        "work_from_home": 0,
+        "total_recorded": 6
+      },
+      "recent_activity": [
+        {
+          "name": "HR-ATT-2026-01348",
+          "date": "2026-09-06",
+          "status": "Absent",
+          "creation": "2026-09-14 10:00:11.284046",
+          "type": "attendance"
+        },
+        {
+          "name": "HR-ATT-2026-01347",
+          "date": "2026-09-05",
+          "status": "Absent",
+          "creation": "2026-09-14 10:00:11.261613",
+          "type": "attendance"
+        },
+        {
+          "name": "HR-ATT-2026-01346",
+          "date": "2026-09-04",
+          "status": "Absent",
+          "creation": "2026-09-14 10:00:11.240678",
+          "type": "attendance"
+        },
+        {
+          "name": "HR-ATT-2026-01345",
+          "date": "2026-09-03",
+          "status": "Absent",
+          "creation": "2026-09-14 10:00:11.216191",
+          "type": "attendance"
+        },
+        {
+          "name": "HR-ATT-2026-01344",
+          "date": "2026-09-02",
+          "status": "Absent",
+          "creation": "2026-09-14 10:00:11.195669",
+          "type": "attendance"
+        }
+      ]
+    }
+  }
+}

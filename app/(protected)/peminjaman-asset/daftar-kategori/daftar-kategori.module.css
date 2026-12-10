@@ -1,29 +1,25 @@
-
 /* ===== HALAMAN UTAMA ===== */
 .page {
-  --btn: #d14b4b;
-  --btn-dark: #b93d3d;
   --brand: #8c1a2e;
-  --brand-dark: #731526;
   --brand-soft: #fbeef0;
-  --brand-tint: #f9f1f1;
   --bg: #f7f7f8;
   --surface: #fff;
-  --line: #e8e8ec;
-  --text: #17171c;
-  --muted: #6b6b76;
+  --line: #e4e4e7;
+  --text: #09090b;
+  --muted: #71717a;
 
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px 24px 32px;
-  font-size: 13px;
-  line-height: 1.4;
+  gap: 12px;
+  padding: 16px 24px 24px;
+  font-size: 14px;
+  line-height: 1.43;
   color: var(--text);
 }
 
 .page button,
 .page input,
+.page select,
 .page textarea {
   font: inherit;
   color: inherit;
@@ -48,16 +44,16 @@
 .stat {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: 10px;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .ic {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
   background: var(--brand-soft);
   color: var(--brand);
@@ -66,29 +62,26 @@
   flex: none;
 }
 
+.ic svg {
+  width: 15px;
+  height: 15px;
+}
+
 .stat b {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 .stat small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
 .n {
   margin-left: auto;
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
-}
-
-/* ===== CARD ===== */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
 }
 
 /* ===== TOOLBAR ===== */
@@ -96,7 +89,6 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 14px;
 }
 
 .field {
@@ -111,8 +103,13 @@
   color: var(--muted);
 }
 
+.field svg {
+  width: 15px;
+  height: 15px;
+}
+
 .search {
-  width: 204px;
+  width: 220px;
 }
 
 .search input {
@@ -120,9 +117,11 @@
   border: 0;
   background: transparent;
   outline: 0;
+  color: var(--text);
   height: 100%;
 }
 
+/* ===== TOMBOL ===== */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -131,20 +130,52 @@
   border-radius: 8px;
   padding: 0 14px;
   height: 36px;
-  font-weight: 600;
-  background: #d14b4b;
-  color: #fff !important;
+  font-weight: 500;
 }
 
-.btn:hover {
-  background: #b93d3d;
+.btn svg {
+  width: 15px;
+  height: 15px;
 }
 
 .toolbar .btn {
   margin-left: auto;
 }
 
-/* ===== TABEL ===== */
+/* Warna tombol: selector dibuat lebih kuat dari ".page button"
+   supaya tulisan tidak ikut warna hitam halaman */
+.page .btn,
+.dialog .btn {
+  background-color: #d14b4b;
+  color: #fff;
+  border: 0;
+}
+
+.page .btn:hover,
+.dialog .btn:hover {
+  background-color: #b93d3d;
+}
+
+.page .btn.ghost,
+.dialog .btn.ghost {
+  background-color: #fff;
+  color: #09090b;
+  border: 1px solid #e4e4e7;
+}
+
+.page .btn.ghost:hover,
+.dialog .btn.ghost:hover {
+  background-color: #f7f7f8;
+}
+
+/* ===== KARTU TABEL (meniru tabel Cuti) ===== */
+.tableCard {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
 .tableWrap {
   overflow-x: auto;
 }
@@ -152,49 +183,59 @@
 .tableWrap table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 680px;
+  min-width: 640px;
 }
 
 .tableWrap th {
-  background: var(--brand-tint);
+  background: #fff;
   text-align: left;
-  font-size: 10px;
-  letter-spacing: .08em;
-  color: var(--muted);
   font-weight: 600;
-  padding: 11px 14px;
-  text-transform: uppercase;
+  font-size: 14px;
+  color: var(--text);
+  padding: 0 8px;
+  height: 40px;
+  white-space: nowrap;
 }
 
 .tableWrap th.actionHeader {
   text-align: center;
 }
 
-.tableWrap td {
-  padding: 12px 14px;
-  border-top: 1px solid var(--line);
-  vertical-align: middle;
-}
-
-/* ===== NAMA KATEGORI ===== */
-.category {
-  display: flex;
+.sortBtn {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-}
-
-.category b {
-  font-size: 12.5px;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 0;
   font-weight: 600;
 }
 
-/* ===== MENU AKSI ===== */
+.sortBtn svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text);
+  opacity: 0.8;
+}
+
+.tableWrap td {
+  padding: 8px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+  font-size: 14px;
+  height: 52px;
+}
+
+.nameCell {
+  font-weight: 600;
+}
+
+/* ===== AKSI ===== */
 .rowActions {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-width: 116px;
+  gap: 6px;
 }
 
 .actionButton {
@@ -202,19 +243,19 @@
   place-items: center;
   border: 0;
   background: transparent;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 6px;
-  color: var(--muted);
+  color: var(--text);
+}
+
+.actionButton svg {
+  width: 16px;
+  height: 16px;
 }
 
 .actionButton:hover {
   background: var(--bg);
-  color: var(--text);
-}
-
-.actionButton.detailAction:hover {
-  color: #18181b;
 }
 
 .actionButton.editAction:hover {
@@ -223,7 +264,7 @@
 }
 
 .actionButton.dangerAction {
-  color: #b42318;
+  color: #dc2626;
 }
 
 .actionButton.dangerAction:hover {
@@ -232,70 +273,101 @@
 
 /* ===== DATA KOSONG ===== */
 .empty {
-  padding: 40px 14px;
+  padding: 32px 16px;
   text-align: center;
   color: var(--muted);
 }
 
-.srOnly {
-  position: absolute;
-  left: -9999px;
-}
-
-/* ===== PAGINATION ===== */
+/* ===== FOOTER PAGINASI ===== */
 .foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 14px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+.showing {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.footRight {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.rowsPer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rowsPer select {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.pageOf {
+  white-space: nowrap;
 }
 
 .pager {
   display: flex;
-  align-items: center;
   gap: 6px;
 }
 
 .pager button {
-  min-width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
 }
 
-.pager .on {
-  background: var(--brand-soft);
-  color: var(--brand);
-  border-color: #efc5cc;
-  font-weight: 600;
+.pager svg {
+  width: 14px;
+  height: 14px;
+}
+
+.pager button:hover:not(:disabled) {
+  background: var(--bg);
 }
 
 .pager button:disabled {
-  opacity: .4;
+  opacity: 0.4;
   cursor: default;
 }
 
 /* ===== MODAL ===== */
 .dialog {
+  --line: #e4e4e7;
+  --bg: #f7f7f8;
+  --surface: #fff;
+  --text: #09090b;
+  --muted: #71717a;
+
   border: 0;
   border-radius: 12px;
   padding: 0;
-  width: min(420px, 92vw);
-  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  width: min(400px, 92vw);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
   margin: auto;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
 }
 
 .dialog::backdrop {
-  background: rgba(23,23,28,.45);
+  background: rgba(23, 23, 28, 0.45);
 }
 
 .dialog form {
@@ -315,14 +387,14 @@
   flex-direction: column;
   gap: 4px;
   font-weight: 500;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .dialog input,
 .dialog textarea {
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 8px 10px;
+  padding: 0 10px;
   background: var(--surface);
   font: inherit;
 }
@@ -332,6 +404,7 @@
 }
 
 .dialog textarea {
+  padding: 8px 10px;
   resize: vertical;
 }
 
@@ -359,26 +432,6 @@
   margin-top: 4px;
 }
 
-.dialog .btn {
-  background: #d14b4b;
-  color: #fff;
-  border: 0;
-}
-
-.dialog .btn:hover {
-  background: #b93d3d;
-}
-
-.dialog .ghost {
-  background: #fff;
-  color: var(--text);
-  border: 1px solid var(--line);
-}
-
-.dialog .ghost:hover {
-  background: var(--bg);
-}
-
 /* ===== TOAST ===== */
 .toast {
   position: fixed;
@@ -387,12 +440,12 @@
   transform: translateX(-50%);
   background: #17171c;
   color: #fff;
-  padding: 10px 16px;
+  padding: 8px 14px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 13px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity .2s;
+  transition: opacity 0.2s;
 }
 
 .show {
@@ -411,6 +464,11 @@
 
   .search {
     width: 100%;
+  }
+
+  .foot,
+  .footRight {
+    justify-content: flex-start;
   }
 }
 

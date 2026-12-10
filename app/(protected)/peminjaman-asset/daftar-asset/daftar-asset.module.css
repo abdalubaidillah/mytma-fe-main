@@ -1,109 +1,99 @@
-.page{--btn:#d14b4b;--btn-dark:#b93d3d;--brand:#8c1a2e;--brand-dark:#731526;--brand-soft:#fbeef0;--brand-tint:#f9f1f1;
-  --bg:#f7f7f8;--surface:#fff;--line:#e8e8ec;--text:#17171c;--muted:#6b6b76;
-  --ok-bg:#e6f4ea;--ok:#1e7a3c;--warn-bg:#fdf1d8;--warn:#a15c00;--use-bg:#efe9fb;--use:#5b3fa8;
-  display:flex;flex-direction:column;gap:16px;padding:20px 24px 32px;font-size:13px;line-height:1.4;color:var(--text)}
+.page{--brand:#8c1a2e;--brand-soft:#fbeef0;
+  --bg:#f7f7f8;--surface:#fff;--line:#e4e4e7;--text:#09090b;--muted:#71717a;
+  --ok-bg:#dcfce7;--ok:#15803d;--warn-bg:#fef3c7;--warn:#a16207;--use-bg:#ede9fe;--use:#5b3fa8;
+  display:flex;flex-direction:column;gap:12px;padding:16px 24px 24px;font-size:14px;line-height:1.43;color:var(--text)}
 .page button,.page input,.page select{font:inherit;color:inherit}
 .page button{cursor:pointer}
 .page :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 
-.hero{position:relative;overflow:hidden;background:var(--brand);color:#fff;border-radius:12px;padding:20px 22px;min-height:120px}
-.hero small{display:block;font-size:9px;letter-spacing:.14em;font-weight:600;opacity:.85;margin-bottom:6px}
-.hero h1{font-size:28px;font-weight:700;letter-spacing:-.01em;margin:0}
-.hero p{margin:8px 0 0;font-size:12px;opacity:.9}
-.art{position:absolute;right:0;top:0;height:100%;width:340px;stroke:rgba(255,255,255,.35);stroke-width:1}
-
+/* Kartu statistik */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;align-items:center;gap:12px}
-.ic{width:30px;height:30px;border-radius:8px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex:none}
-.stat b{display:block;font-size:12px;font-weight:600}
-.stat small{font-size:11px;color:var(--muted)}
-.n{margin-left:auto;font-size:26px;font-weight:700}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.ic{width:28px;height:28px;border-radius:8px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex:none}
+.ic svg{width:15px;height:15px}
+.stat b{display:block;font-size:14px;font-weight:600}
+.stat small{font-size:12px;color:var(--muted)}
+.n{margin-left:auto;font-size:22px;font-weight:700}
 
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.toolbar{display:flex;gap:8px;align-items:center;padding:14px}
+/* Toolbar */
+.toolbar{display:flex;gap:8px;align-items:center}
 .field{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:0 10px;height:36px;background:var(--surface);color:var(--muted)}
+.field svg{width:15px;height:15px}
 .field input,.field select{border:0;background:transparent;outline:0;color:var(--text);height:100%}
-.search{width:204px}
+.search{width:220px}
 .search input{width:100%}
 .field select{padding-right:4px;cursor:pointer}
 
-/* Tombol (Tambah asset, Simpan asset, Batal) */
-.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:0 14px;height:36px;font-weight:600;background:var(--btn);color:#fff}
-.btn:hover{background:var(--btn-dark)}
-.ghost{background:var(--surface);color:var(--text);border:1px solid var(--line)}
-.ghost:hover{background:var(--bg)}
+/* Tombol */
+.btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:0 14px;height:36px;font-weight:500}
+.btn svg{width:15px;height:15px}
 .toolbar .btn{margin-left:auto}
 
+/* Kartu tabel (meniru tabel Cuti) */
+.tableCard{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
 .tableWrap{overflow-x:auto}
-.tableWrap table{width:100%;border-collapse:collapse;min-width:680px}
-.tableWrap th{background:var(--brand-tint);text-align:left;font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:11px 14px;text-transform:uppercase}
-.tableWrap th.actionHeader{text-align:center}
-.tableWrap td{padding:12px 14px;border-top:1px solid var(--line);vertical-align:middle}
-.tool{display:flex;align-items:center;gap:12px}
-.tool b{display:block;font-size:12.5px;font-weight:600}
-.tool small{font-size:10px;color:var(--muted)}
-.badge{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:3px 9px;font-size:11px;font-weight:500}
-.badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.tableWrap table{width:100%;border-collapse:collapse;min-width:640px}
+.tableWrap th{background:#fff;text-align:left;font-weight:600;font-size:14px;color:var(--text);padding:0 8px;height:40px;white-space:nowrap}
+.sortBtn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;font-weight:600}
+.sortBtn svg{width:14px;height:14px;color:var(--text);opacity:.8}
+.aksiHead{text-align:center !important}
+.tableWrap td{padding:8px;border-top:1px solid var(--line);vertical-align:middle;font-size:14px}
+.nameCell b{display:block;font-weight:600;font-size:14px;line-height:1.35}
+.nameCell small{display:block;font-size:12px;line-height:1.35;color:var(--muted)}
+
+/* Badge status */
+.badge{display:inline-flex;align-items:center;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:500}
 .tersedia{background:var(--ok-bg);color:var(--ok)}
 .dipinjam{background:var(--use-bg);color:var(--use)}
 .perawatan{background:var(--warn-bg);color:var(--warn)}
-.rowActions{display:flex;align-items:center;justify-content:center;gap:4px;min-width:116px}
-.actionButton{display:inline-grid;place-items:center;border:0;background:transparent;width:32px;height:32px;border-radius:6px;color:var(--muted)}
-.actionButton:hover{background:var(--bg);color:var(--text)}
-.actionButton.detailAction:hover{color:#18181b}
-.actionButton.editAction:hover{color:#2563eb;background:#eff6ff}
-.actionButton.dangerAction{color:#b42318}
-.actionButton.dangerAction:hover{background:#fef2f2}
-.empty{padding:40px 14px;text-align:center;color:var(--muted)}
-.srOnly{position:absolute;left:-9999px}
 
-.foot{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;flex-wrap:wrap;gap:8px}
+/* Ikon aksi */
+.actions{display:flex;align-items:center;justify-content:center;gap:6px}
+.iconBtn{border:0;background:transparent;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--text)}
+.iconBtn svg{width:16px;height:16px}
+.iconBtn:hover{background:var(--bg)}
+.danger{color:#dc2626}
+.empty{padding:32px 16px;text-align:center;color:var(--muted)}
+
+/* Footer paginasi */
+.foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:0 4px}
+.showing{color:var(--muted);font-size:14px}
+.footRight{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.rowsPer{display:flex;align-items:center;gap:10px}
+.rowsPer select{border:1px solid var(--line);border-radius:8px;height:36px;padding:0 10px;background:var(--surface);cursor:pointer}
+.pageOf{white-space:nowrap}
 .pager{display:flex;gap:6px}
-.pager button{min-width:28px;height:28px;border:1px solid var(--line);background:var(--surface);border-radius:6px;font-size:12px}
-.pager .on{background:var(--brand-soft);color:var(--brand);border-color:#efc5cc;font-weight:600}
+.pager button{width:32px;height:32px;border:1px solid var(--line);background:var(--surface);border-radius:8px;display:grid;place-items:center}
+.pager svg{width:14px;height:14px}
+.pager button:hover:not(:disabled){background:var(--bg)}
 .pager button:disabled{opacity:.4;cursor:default}
 
-.dialog{--btn:#d14b4b;--btn-dark:#b93d3d;--brand:#8c1a2e;--brand-dark:#731526;--line:#e8e8ec;--bg:#f7f7f8;--surface:#fff;--text:#17171c;
-  border:0;border-radius:12px;padding:0;width:min(420px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.25);margin:auto;font-size:13px}
+/* Dialog tambah asset */
+.dialog{--line:#e4e4e7;--bg:#f7f7f8;--surface:#fff;--text:#09090b;
+  border:0;border-radius:12px;padding:0;width:min(400px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.25);margin:auto;font-size:14px}
 .dialog::backdrop{background:rgba(23,23,28,.45)}
 .dialog form{padding:20px;display:flex;flex-direction:column;gap:12px}
 .dialog h2{font-size:16px;margin:0}
-.dialog label{display:flex;flex-direction:column;gap:4px;font-weight:500;font-size:12px}
-.dialog input,.dialog select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;height:36px;background:var(--surface);font:inherit}
+.dialog label{display:flex;flex-direction:column;gap:4px;font-weight:500;font-size:14px}
+.dialog input,.dialog select{border:1px solid var(--line);border-radius:8px;padding:0 10px;height:36px;background:var(--surface);font:inherit}
 .dlgActions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
-.dialog .btn{background:var(--btn);color:#fff;border:0}
-.dialog .btn:hover{background:var(--btn-dark)}
-.dialog .ghost{background:var(--surface);color:var(--text);border:1px solid var(--line)}
-.dialog .ghost:hover{background:var(--bg)}
 
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17171c;color:#fff;padding:10px 16px;border-radius:8px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17171c;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
 .show{opacity:1}
 
-/* ===== Warna tombol dipasang langsung (tanpa variabel) agar pasti terbaca ===== */
+/* Warna tombol (dipasang langsung agar pasti terbaca) */
 .page .btn,
-.dialog .btn{
-  background-color:#d14b4b;
-  color:#fff;
-  border:0;
-}
+.dialog .btn{background-color:#d14b4b;color:#fff;border:0}
 .page .btn:hover,
-.dialog .btn:hover{
-  background-color:#b93d3d;
-}
+.dialog .btn:hover{background-color:#b93d3d}
 .page .btn.ghost,
-.dialog .btn.ghost{
-  background-color:#fff;
-  color:#17171c;
-  border:1px solid #e8e8ec;
-}
+.dialog .btn.ghost{background-color:#fff;color:#09090b;border:1px solid #e4e4e7}
 .page .btn.ghost:hover,
-.dialog .btn.ghost:hover{
-  background-color:#f7f7f8;
-}
+.dialog .btn.ghost:hover{background-color:#f7f7f8}
 
 @media (max-width:900px){
   .stats{grid-template-columns:1fr}
   .toolbar{flex-wrap:wrap}
-  .art{opacity:.5}
+  .foot,.footRight{justify-content:flex-start}
 }
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}

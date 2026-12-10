@@ -42,51 +42,6 @@
   outline-offset: 2px;
 }
 
-/* HEADER */
-
-.hero {
-  position: relative;
-  overflow: hidden;
-  background: var(--brand);
-  color: #fff;
-  border-radius: 12px;
-  padding: 20px 22px;
-  min-height: 120px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.hero small {
-  display: block;
-  font-size: 9px;
-  letter-spacing: .14em;
-  font-weight: 600;
-  opacity: .85;
-  margin-bottom: 6px;
-}
-
-.hero h1 {
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -.01em;
-  margin: 0;
-}
-
-.hero p {
-  margin: 8px 0 0;
-  font-size: 12px;
-  opacity: .9;
-}
-
-.heroIcon {
-  position: absolute;
-  right: 28px;
-  top: 10px;
-  opacity: .25;
-  stroke-width: 1;
-}
-
 /* STATISTIK */
 
 .stats {
@@ -520,19 +475,11 @@
   .search {
     width: 100%;
   }
-
-  .heroIcon {
-    opacity: .15;
-  }
 }
 
 @media (max-width: 480px) {
   .page {
     padding: 14px;
-  }
-
-  .hero h1 {
-    font-size: 22px;
   }
 
   .dialogBody {

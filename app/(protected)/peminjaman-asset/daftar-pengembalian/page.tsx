@@ -6,7 +6,6 @@ import {
   RotateCcw,
   Clock,
   CheckCircle,
-  AlertTriangle,
   Search,
   Eye,
   Check,
@@ -113,16 +112,6 @@ export default function PengembalianPage() {
 
   return (
     <div className={s.page}>
-      {/* HEADER */}
-      <section className={s.hero}>
-        <div>
-          <small>ASSET MANAGEMENT / PENGEMBALIAN</small>
-          <h1>Pengembalian Asset</h1>
-          <p>Kelola dan pantau proses pengembalian asset perusahaan.</p>
-        </div>
-        <RotateCcw className={s.heroIcon} size={100} />
-      </section>
-
       {/* STATISTIK */}
       <section className={s.stats}>
         <StatCard

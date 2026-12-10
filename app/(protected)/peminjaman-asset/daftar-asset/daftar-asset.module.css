@@ -37,6 +37,7 @@
 .tableWrap{overflow-x:auto}
 .tableWrap table{width:100%;border-collapse:collapse;min-width:680px}
 .tableWrap th{background:var(--brand-tint);text-align:left;font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:11px 14px;text-transform:uppercase}
+.tableWrap th.actionHeader{text-align:center}
 .tableWrap td{padding:12px 14px;border-top:1px solid var(--line);vertical-align:middle}
 .tool{display:flex;align-items:center;gap:12px}
 .tool b{display:block;font-size:12.5px;font-weight:600}
@@ -46,13 +47,13 @@
 .tersedia{background:var(--ok-bg);color:var(--ok)}
 .dipinjam{background:var(--use-bg);color:var(--use)}
 .perawatan{background:var(--warn-bg);color:var(--warn)}
-.rowActions{position:relative;text-align:right;width:40px}
-.more{border:0;background:transparent;width:28px;height:28px;border-radius:6px;color:var(--muted);font-size:16px;letter-spacing:1px}
-.more:hover{background:var(--bg)}
-.menu{position:absolute;right:14px;top:36px;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.1);padding:4px;min-width:130px;text-align:left}
-.menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:6px}
-.menu button:hover{background:var(--bg)}
-.menu .danger{color:#b42318}
+.rowActions{display:flex;align-items:center;justify-content:center;gap:4px;min-width:116px}
+.actionButton{display:inline-grid;place-items:center;border:0;background:transparent;width:32px;height:32px;border-radius:6px;color:var(--muted)}
+.actionButton:hover{background:var(--bg);color:var(--text)}
+.actionButton.detailAction:hover{color:#18181b}
+.actionButton.editAction:hover{color:#2563eb;background:#eff6ff}
+.actionButton.dangerAction{color:#b42318}
+.actionButton.dangerAction:hover{background:#fef2f2}
 .empty{padding:40px 14px;text-align:center;color:var(--muted)}
 .srOnly{position:absolute;left:-9999px}
 

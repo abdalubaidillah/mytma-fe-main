@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Box, Clock, Users, Search, Plus } from "lucide-react";
+import { Box, Clock, Users, Search, Plus, Eye, Pencil, Trash2 } from "lucide-react";
 import { CATEGORIES, STATUS_LABEL, buildInitialTools } from "./data";
 import type { Asset } from "./data";
 import s from "./daftar-asset.module.css";
@@ -30,9 +30,11 @@ export default function DaftarAssetPage() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [toast, setToast] = useState("");
+  const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
+  const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const detailDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -60,18 +62,14 @@ export default function DaftarAssetPage() {
   const rows = filtered.slice(start, start + PAGE_SIZE);
 
   useEffect(() => {
-    const close = () => setOpenMenu(null);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         searchRef.current?.focus();
       }
     };
-    document.addEventListener("click", close);
     document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("click", close);
       document.removeEventListener("keydown", onKey);
     };
   }, []);
@@ -83,19 +81,50 @@ export default function DaftarAssetPage() {
   }, [toast]);
 
   const handleMenuAction = (act: "detail" | "ubah" | "hapus", kode: string) => {
-    setOpenMenu(null);
+    if (act === "detail") {
+      const asset = tools.find((item) => item.kode === kode);
+      if (asset) {
+        setSelectedAsset(asset);
+        detailDialogRef.current?.showModal();
+      }
+      return;
+    }
+    if (act === "ubah") {
+      const asset = tools.find((item) => item.kode === kode);
+      if (asset) {
+        setEditingAsset(asset);
+        formRef.current?.reset();
+        dialogRef.current?.showModal();
+      }
+      return;
+    }
     if (act === "hapus") {
       // TODO backend: DELETE /api/asset/:kode
       setTools((prev) => prev.filter((t) => t.kode !== kode));
       setToast("Asset dihapus");
-    } else {
-      // TODO: arahkan ke halaman detail / form ubah
-      setToast(act === "detail" ? "Detail asset belum tersedia" : "Ubah asset belum tersedia");
     }
   };
 
   const handleAdd = (e: FormEvent<HTMLFormElement>) => {
     const d = new FormData(e.currentTarget);
+    if (editingAsset) {
+      const updated: Asset = {
+        nama: String(d.get("nama") ?? "").trim(),
+        kode: editingAsset.kode,
+        kategori: String(d.get("kategori") ?? ""),
+        jumlah: Number(d.get("jumlah")),
+        status: editingAsset.status,
+      };
+      setTools((prev) =>
+        prev.map((asset) =>
+          asset.kode === editingAsset.kode ? updated : asset
+        )
+      );
+      setToast("Asset diperbarui");
+      setEditingAsset(null);
+      return;
+    }
+
     // TODO backend: POST /api/asset
     setTools((prev) => {
       const max = Math.max(0, ...prev.map((t) => Number(t.kode.replace(/\D/g, ""))));
@@ -146,7 +175,11 @@ export default function DaftarAssetPage() {
           <button
             className={s.btn}
             type="button"
-            onClick={() => { formRef.current?.reset(); dialogRef.current?.showModal(); }}
+            onClick={() => {
+              setEditingAsset(null);
+              formRef.current?.reset();
+              dialogRef.current?.showModal();
+            }}
           >
             <Plus size={16} />Tambah asset
           </button>
@@ -157,7 +190,7 @@ export default function DaftarAssetPage() {
             <thead>
               <tr>
                 <th>Nama asset</th><th>Kategori</th><th>Jumlah</th><th>Status</th>
-                <th><span className={s.srOnly}>Aksi</span></th>
+                <th className={s.actionHeader}>Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -177,20 +210,32 @@ export default function DaftarAssetPage() {
                   <td><span className={`${s.badge} ${s[t.status]}`}>{STATUS_LABEL[t.status]}</span></td>
                   <td className={s.rowActions}>
                     <button
-                      className={s.more}
-                      aria-label={`Aksi untuk ${t.nama}`}
-                      aria-haspopup="menu"
-                      onClick={(e) => { e.stopPropagation(); setOpenMenu(openMenu === t.kode ? null : t.kode); }}
+                      className={`${s.actionButton} ${s.detailAction}`}
+                      type="button"
+                      aria-label={`Lihat detail ${t.nama}`}
+                      title="Lihat detail"
+                      onClick={() => handleMenuAction("detail", t.kode)}
                     >
-                      •••
+                      <Eye size={16} />
                     </button>
-                    {openMenu === t.kode && (
-                      <div className={s.menu} role="menu" onClick={(e) => e.stopPropagation()}>
-                        <button role="menuitem" onClick={() => handleMenuAction("detail", t.kode)}>Lihat detail</button>
-                        <button role="menuitem" onClick={() => handleMenuAction("ubah", t.kode)}>Ubah</button>
-                        <button role="menuitem" className={s.danger} onClick={() => handleMenuAction("hapus", t.kode)}>Hapus</button>
-                      </div>
-                    )}
+                    <button
+                      className={`${s.actionButton} ${s.editAction}`}
+                      type="button"
+                      aria-label={`Ubah ${t.nama}`}
+                      title="Ubah"
+                      onClick={() => handleMenuAction("ubah", t.kode)}
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <button
+                      className={`${s.actionButton} ${s.dangerAction}`}
+                      type="button"
+                      aria-label={`Hapus ${t.nama}`}
+                      title="Hapus"
+                      onClick={() => handleMenuAction("hapus", t.kode)}
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -226,19 +271,65 @@ export default function DaftarAssetPage() {
       </section>
 
       <dialog ref={dialogRef} className={s.dialog}>
-        <form ref={formRef} method="dialog" onSubmit={handleAdd}>
-          <h2>Tambah asset</h2>
-          <label>Nama asset<input name="nama" required maxLength={60} /></label>
+        <form
+          key={editingAsset?.kode ?? "new"}
+          ref={formRef}
+          method="dialog"
+          onSubmit={handleAdd}
+        >
+          <h2>{editingAsset ? "Ubah asset" : "Tambah asset"}</h2>
+          <label>Nama asset<input name="nama" required maxLength={60} defaultValue={editingAsset?.nama ?? ""} /></label>
           <label>
             Kategori
-            <select name="kategori" required>
+            <select
+              name="kategori"
+              required
+              defaultValue={editingAsset?.kategori ?? CATEGORIES[0]}
+            >
               {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
-          <label>Jumlah<input name="jumlah" type="number" min={1} defaultValue={1} required /></label>
+          <label>Jumlah<input name="jumlah" type="number" min={1} defaultValue={editingAsset?.jumlah ?? 1} required /></label>
           <div className={s.dlgActions}>
             <button type="button" className={`${s.btn} ${s.ghost}`} onClick={() => dialogRef.current?.close()}>Batal</button>
-            <button type="submit" className={s.btn}>Simpan asset</button>
+            <button type="submit" className={s.btn}>{editingAsset ? "Simpan perubahan" : "Simpan asset"}</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog
+        ref={detailDialogRef}
+        className={s.dialog}
+        aria-labelledby="asset-detail-title"
+      >
+        <form method="dialog">
+          <h2 id="asset-detail-title">Detail asset</h2>
+          {selectedAsset && (
+            <>
+              <label>
+                Nama asset
+                <input value={selectedAsset.nama} readOnly />
+              </label>
+              <label>
+                Kode asset
+                <input value={selectedAsset.kode} readOnly />
+              </label>
+              <label>
+                Kategori
+                <input value={selectedAsset.kategori} readOnly />
+              </label>
+              <label>
+                Jumlah
+                <input value={`${selectedAsset.jumlah} unit`} readOnly />
+              </label>
+              <label>
+                Status
+                <input value={STATUS_LABEL[selectedAsset.status]} readOnly />
+              </label>
+            </>
+          )}
+          <div className={s.dlgActions}>
+            <button type="submit" className={s.btn}>Tutup</button>
           </div>
         </form>
       </dialog>

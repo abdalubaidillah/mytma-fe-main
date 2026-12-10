@@ -166,6 +166,10 @@
   text-transform: uppercase;
 }
 
+.tableWrap th.actionHeader {
+  text-align: center;
+}
+
 .tableWrap td {
   padding: 12px 14px;
   border-top: 1px solid var(--line);
@@ -186,56 +190,44 @@
 
 /* ===== MENU AKSI ===== */
 .rowActions {
-  position: relative;
-  text-align: right;
-  width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 116px;
 }
 
-.more {
+.actionButton {
+  display: inline-grid;
+  place-items: center;
   border: 0;
   background: transparent;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 6px;
   color: var(--muted);
-  font-size: 16px;
-  letter-spacing: 1px;
 }
 
-.more:hover {
+.actionButton:hover {
   background: var(--bg);
+  color: var(--text);
 }
 
-.menu {
-  position: absolute;
-  right: 14px;
-  top: 36px;
-  z-index: 5;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0,0,0,.1);
-  padding: 4px;
-  min-width: 130px;
-  text-align: left;
+.actionButton.detailAction:hover {
+  color: #18181b;
 }
 
-.menu button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  padding: 8px 10px;
-  border-radius: 6px;
+.actionButton.editAction:hover {
+  color: #2563eb;
+  background: #eff6ff;
 }
 
-.menu button:hover {
-  background: var(--bg);
-}
-
-.menu .danger {
+.actionButton.dangerAction {
   color: #b42318;
+}
+
+.actionButton.dangerAction:hover {
+  background: #fef2f2;
 }
 
 /* ===== DATA KOSONG ===== */
@@ -341,6 +333,23 @@
 
 .dialog textarea {
   resize: vertical;
+}
+
+.dialogDetails {
+  display: grid;
+  gap: 10px;
+}
+
+.dialogDetails p {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  color: var(--muted);
+}
+
+.dialogDetails b {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .dlgActions {

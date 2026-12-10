@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Tags, Search, Plus, Package } from "lucide-react";
+import { Tags, Search, Plus, Package, Eye, Pencil, Trash2 } from "lucide-react";
 
 import {
   buildInitialCategories,
@@ -36,10 +36,12 @@ export default function DaftarKategoriPage() {
 
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [openMenu, setOpenMenu] = useState<number | null>(null);
   const [toast, setToast] = useState("");
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const detailDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   // Menghitung statistik kategori
@@ -72,17 +74,6 @@ export default function DaftarKategoriPage() {
 
   const rows = filtered.slice(start, start + PAGE_SIZE);
 
-  // Menutup menu ketika klik di luar
-  useEffect(() => {
-    const close = () => setOpenMenu(null);
-
-    document.addEventListener("click", close);
-
-    return () => {
-      document.removeEventListener("click", close);
-    };
-  }, []);
-
   // Notifikasi
   useEffect(() => {
     if (!toast) return;
@@ -93,7 +84,7 @@ export default function DaftarKategoriPage() {
   }, [toast]);
 
   // Tambah kategori
-  const handleAdd = (e: FormEvent<HTMLFormElement>) => {
+  const handleSave = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const form = e.currentTarget;
@@ -103,6 +94,21 @@ export default function DaftarKategoriPage() {
     const deskripsi = String(data.get("deskripsi") ?? "").trim();
 
     if (!nama) return;
+
+    if (editingCategory) {
+      setCategories((prev) =>
+        prev.map((category) =>
+          category.id === editingCategory.id
+            ? { ...category, nama, deskripsi }
+            : category
+        )
+      );
+      setToast("Kategori berhasil diubah");
+      setEditingCategory(null);
+      form.reset();
+      dialogRef.current?.close();
+      return;
+    }
 
     const baru: Category = {
       id: Math.max(0, ...categories.map((c) => c.id)) + 1,
@@ -126,17 +132,25 @@ export default function DaftarKategoriPage() {
     action: "detail" | "ubah" | "hapus",
     id: number
   ) => {
-    setOpenMenu(null);
+    const category = categories.find((item) => item.id === id);
+    if (!category) return;
+
+    if (action === "detail") {
+      setSelectedCategory(category);
+      detailDialogRef.current?.showModal();
+      return;
+    }
+
+    if (action === "ubah") {
+      setEditingCategory(category);
+      formRef.current?.reset();
+      dialogRef.current?.showModal();
+      return;
+    }
 
     if (action === "hapus") {
       setCategories((prev) => prev.filter((c) => c.id !== id));
       setToast("Kategori berhasil dihapus");
-    } else {
-      setToast(
-        action === "detail"
-          ? "Detail kategori belum tersedia"
-          : "Fitur ubah kategori belum tersedia"
-      );
     }
   };
 
@@ -195,6 +209,7 @@ export default function DaftarKategoriPage() {
             className={s.btn}
             type="button"
             onClick={() => {
+              setEditingCategory(null);
               formRef.current?.reset();
               dialogRef.current?.showModal();
             }}
@@ -212,9 +227,7 @@ export default function DaftarKategoriPage() {
                 <th>Nama kategori</th>
                 <th>Deskripsi</th>
                 <th>Jumlah asset</th>
-                <th>
-                  <span className={s.srOnly}>Aksi</span>
-                </th>
+                <th className={s.actionHeader}>Aksi</th>
               </tr>
             </thead>
 
@@ -245,52 +258,32 @@ export default function DaftarKategoriPage() {
 
                   <td className={s.rowActions}>
                     <button
-                      className={s.more}
-                      aria-label={`Aksi ${category.nama}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-
-                        setOpenMenu(
-                          openMenu === category.id
-                            ? null
-                            : category.id
-                        );
-                      }}
+                      className={`${s.actionButton} ${s.detailAction}`}
+                      type="button"
+                      aria-label={`Lihat detail kategori ${category.nama}`}
+                      title="Lihat detail"
+                      onClick={() => handleMenuAction("detail", category.id)}
                     >
-                      •••
+                      <Eye size={16} />
                     </button>
-
-                    {openMenu === category.id && (
-                      <div
-                        className={s.menu}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <button
-                          onClick={() =>
-                            handleMenuAction("detail", category.id)
-                          }
-                        >
-                          Lihat detail
-                        </button>
-
-                        <button
-                          onClick={() =>
-                            handleMenuAction("ubah", category.id)
-                          }
-                        >
-                          Ubah
-                        </button>
-
-                        <button
-                          className={s.danger}
-                          onClick={() =>
-                            handleMenuAction("hapus", category.id)
-                          }
-                        >
-                          Hapus
-                        </button>
-                      </div>
-                    )}
+                    <button
+                      className={`${s.actionButton} ${s.editAction}`}
+                      type="button"
+                      aria-label={`Ubah kategori ${category.nama}`}
+                      title="Ubah"
+                      onClick={() => handleMenuAction("ubah", category.id)}
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <button
+                      className={`${s.actionButton} ${s.dangerAction}`}
+                      type="button"
+                      aria-label={`Hapus kategori ${category.nama}`}
+                      title="Hapus"
+                      onClick={() => handleMenuAction("hapus", category.id)}
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -346,8 +339,12 @@ export default function DaftarKategoriPage() {
 
       {/* Modal Tambah Kategori */}
       <dialog ref={dialogRef} className={s.dialog}>
-        <form ref={formRef} onSubmit={handleAdd}>
-          <h2>Tambah kategori</h2>
+        <form
+          key={editingCategory?.id ?? "new"}
+          ref={formRef}
+          onSubmit={handleSave}
+        >
+          <h2>{editingCategory ? "Ubah kategori" : "Tambah kategori"}</h2>
 
           <label>
             Nama kategori
@@ -357,6 +354,7 @@ export default function DaftarKategoriPage() {
               type="text"
               placeholder="Contoh: Elektronik"
               maxLength={60}
+              defaultValue={editingCategory?.nama ?? ""}
               required
             />
           </label>
@@ -368,6 +366,7 @@ export default function DaftarKategoriPage() {
               name="deskripsi"
               placeholder="Masukkan deskripsi kategori"
               rows={3}
+              defaultValue={editingCategory?.deskripsi ?? ""}
             />
           </label>
 
@@ -381,8 +380,28 @@ export default function DaftarKategoriPage() {
             </button>
 
             <button type="submit" className={s.btn}>
-              Simpan kategori
+              {editingCategory ? "Simpan perubahan" : "Simpan kategori"}
             </button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog
+        ref={detailDialogRef}
+        className={s.dialog}
+        aria-labelledby="category-detail-title"
+      >
+        <form method="dialog">
+          <h2 id="category-detail-title">Detail kategori</h2>
+          {selectedCategory && (
+            <div className={s.dialogDetails}>
+              <p><b>Nama kategori</b>{selectedCategory.nama}</p>
+              <p><b>Deskripsi</b>{selectedCategory.deskripsi || "-"}</p>
+              <p><b>Jumlah aset</b>{selectedCategory.jumlahAsset} unit</p>
+            </div>
+          )}
+          <div className={s.dlgActions}>
+            <button type="submit" className={s.btn}>Tutup</button>
           </div>
         </form>
       </dialog>

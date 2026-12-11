@@ -440,7 +440,7 @@ export default function MainPageEmployees() {
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 hover:text-zinc-900 dark:text-zinc-50 dark:hover:text-zinc-100"
-                            onClick={() => router.push(`/hrms/employees/${emp.name}`)}
+                            onClick={() => router.push(`/IPI/karyawan/${emp.name}`)}
                             title="Lihat Detail"
                         >
                             <Eye className="h-4 w-4" />
@@ -449,7 +449,7 @@ export default function MainPageEmployees() {
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 hover:text-blue-600 hover:bg-blue-50 dark:hover:text-blue-400 dark:hover:bg-blue-900/20"
-                            onClick={() => router.push(`/hrms/employees/edit/${emp.name}`)}
+                            onClick={() => router.push(`/IPI/karyawan/edit/${emp.name}`)}
                             title="Edit"
                         >
                             <Pencil className="h-4 w-4" />
@@ -537,7 +537,7 @@ export default function MainPageEmployees() {
                         Export
                     </Button>
                     {/* Tombol yang sudah diganti menjadi Link */}
-                    <Link href="/hrms/employees/create">
+                    <Link href="/IPI/karyawan/create">
                         <Button className="bg-[#CD4849] hover:bg-[#B13540] text-white gap-2">
                             <Plus className="h-4 w-4" />
                             Tambah karyawan

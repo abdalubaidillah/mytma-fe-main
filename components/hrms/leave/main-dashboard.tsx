@@ -93,7 +93,7 @@ export default function MainDashboard({ embedded = false }: { embedded?: boolean
                     <CardHeader className="flex flex-row items-center justify-between space-y-0">
                         <CardTitle>Pengajuan Cuti Terbaru</CardTitle>
                         <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground hover:text-foreground" asChild>
-                            <Link href="/hrms/leave/applications">
+                            <Link href="/IPI/cuti/applications">
                                 Lihat Semua <ArrowRight className="h-4 w-4" />
                             </Link>
                         </Button>

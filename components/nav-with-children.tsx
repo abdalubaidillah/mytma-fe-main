@@ -32,40 +32,75 @@ import {
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
 
+type LeafItem = {
+	title: string;
+	url: string;
+};
+
+// Tingkat 2: bisa berupa link langsung (punya url) atau cabang (punya items)
+type SubItem = {
+	title: string;
+	url?: string;
+	icon?: LucideIcon;
+	items?: LeafItem[];
+};
+
+type NavItem = {
+	title: string;
+	url: string;
+	icon?: LucideIcon;
+	isActive?: boolean;
+	items?: SubItem[];
+};
+
+type ActiveNode = { url?: string; items?: ActiveNode[] };
+
+const isUrlMatch = (url: string | undefined, pathname: string) =>
+	!!url && url !== "#" && (pathname === url || pathname.startsWith(url + "/"));
+
+// true kalau node itu sendiri atau salah satu turunannya cocok dengan URL saat ini
+const nodeActive = (node: ActiveNode, pathname: string): boolean =>
+	isUrlMatch(node.url, pathname) || (node.items?.some((child) => nodeActive(child, pathname)) ?? false);
+
 export function NavWithChildren({
 	title,
 	items,
 }: {
 	title?: string;
-	items: {
-		title: string;
-		url: string;
-		icon?: LucideIcon;
-		isActive?: boolean;
-		items?: {
-			title: string;
-			url: string;
-		}[];
-	}[];
+	items: NavItem[];
 }) {
 	const pathname = usePathname();
 	const { state, isMobile } = useSidebar();
 	const isCollapsed = state === "collapsed" && !isMobile;
 
-	// Temukan menu yang aktif berdasarkan URL saat ini (cocokkan sub-item URL dengan pathname)
+	// Menu tingkat 1 yang aktif berdasarkan URL saat ini
 	const getActiveTitle = () => {
 		return items.find((item) =>
-			item.items?.some((sub) => pathname === sub.url || pathname.startsWith(sub.url + "/"))
+			item.items?.some((sub) => nodeActive(sub, pathname))
 		)?.title || items.find((item) => item.isActive)?.title || null;
 	};
 
+	// Cabang tingkat 2 yang aktif (kunci: "<tingkat1>/<tingkat2>")
+	const getActiveSubKey = () => {
+		for (const item of items) {
+			const sub = item.items?.find((s) => s.items?.length && nodeActive(s, pathname));
+			if (sub) return `${item.title}/${sub.title}`;
+		}
+		return null;
+	};
+
 	const [openItem, setOpenItem] = useState<string | null>(getActiveTitle());
+	const [openSub, setOpenSub] = useState<string | null>(getActiveSubKey());
 
 	// Update accordion yang terbuka saat pindah halaman (pathname berubah)
 	useEffect(() => {
 		const active = getActiveTitle();
 		if (active) {
 			setOpenItem(active);
+		}
+		const activeSub = getActiveSubKey();
+		if (activeSub) {
+			setOpenSub(activeSub);
 		}
 	}, [pathname]);
 
@@ -76,7 +111,7 @@ export function NavWithChildren({
 				{items.map((item) => {
 					const hasChildren = item.items && item.items.length > 0;
 					const isGroupActive = hasChildren
-						? item.items?.some((sub) => pathname === sub.url || pathname.startsWith(sub.url + "/")) || item.isActive
+						? item.items?.some((sub) => nodeActive(sub, pathname)) || item.isActive
 						: pathname === item.url || pathname.startsWith(item.url + "/") || item.isActive;
 
 					if (isCollapsed) {
@@ -110,11 +145,40 @@ export function NavWithChildren({
 											</DropdownMenuLabel>
 											<DropdownMenuSeparator />
 											{item.items.map((subItem) => {
-												const isSubActive = pathname === subItem.url || pathname.startsWith(subItem.url + "/");
+												// Tingkat 2 yang punya cabang: tampilkan judulnya, lalu isinya di bawahnya
+												if (subItem.items && subItem.items.length > 0) {
+													return (
+														<div key={subItem.title}>
+															<DropdownMenuLabel className="pt-2 pb-1 text-[11px] font-semibold text-muted-foreground">
+																{subItem.title}
+															</DropdownMenuLabel>
+															{subItem.items.map((leaf) => {
+																const isLeafActive = pathname === leaf.url || pathname.startsWith(leaf.url + "/");
+																return (
+																	<DropdownMenuItem key={leaf.title} asChild>
+																		<Link
+																			href={leaf.url}
+																			className={`flex items-center w-full pl-4 pr-2 py-1.5 cursor-pointer rounded-md transition-colors ${
+																				isLeafActive
+																					? "bg-[#CD4849]/10 text-[#CD4849] font-medium"
+																					: "hover:text-[#CD4849] hover:bg-[#CD4849]/5"
+																			}`}
+																		>
+																			<span>{leaf.title}</span>
+																		</Link>
+																	</DropdownMenuItem>
+																);
+															})}
+														</div>
+													);
+												}
+
+												// Tingkat 2 yang langsung link (misalnya Kalender)
+												const isSubActive = isUrlMatch(subItem.url, pathname);
 												return (
 													<DropdownMenuItem key={subItem.title} asChild>
 														<Link 
-															href={subItem.url}
+															href={subItem.url ?? "#"}
 															className={`flex items-center w-full px-2 py-1.5 cursor-pointer rounded-md transition-colors ${
 																isSubActive 
 																	? "bg-[#CD4849]/10 text-[#CD4849] font-medium" 
@@ -200,19 +264,72 @@ export function NavWithChildren({
 							</CollapsibleTrigger>
 							<CollapsibleContent>
 								<SidebarMenuSub className="border-slate-200 dark:border-slate-800">
-									{item.items?.map((subItem) => (
-										<SidebarMenuSubItem key={subItem.title} className="relative before:absolute before:left-[-0.6rem] before:top-1/2 before:w-2 before:h-px before:bg-slate-200">
-											<SidebarMenuSubButton 
-												asChild 
-												isActive={pathname === subItem.url}
-												className="data-[active=true]:text-[#CD4849] data-[active=true]:font-medium data-[active=true]:bg-transparent hover:text-[#CD4849]"
-											>
-												<Link href={subItem.url}>
-													<span>{subItem.title}</span>
-												</Link>
-											</SidebarMenuSubButton>
-										</SidebarMenuSubItem>
-									))}
+									{item.items?.map((subItem) => {
+										const subHasChildren = subItem.items && subItem.items.length > 0;
+										const subKey = `${item.title}/${subItem.title}`;
+										const isSubGroupActive = nodeActive(subItem, pathname);
+
+										// Tingkat 2 yang punya cabang (Karyawan, Kehadiran, Cuti, Pengaturan)
+										if (subHasChildren && subItem.items) {
+											return (
+												<Collapsible
+													key={subItem.title}
+													asChild
+													open={openSub === subKey}
+													onOpenChange={(isOpen) => setOpenSub(isOpen ? subKey : null)}
+													className="group/sub"
+												>
+													<SidebarMenuSubItem className="relative before:absolute before:left-[-0.6rem] before:top-3.5 before:w-2 before:h-px before:bg-slate-200">
+														<CollapsibleTrigger asChild>
+															<SidebarMenuSubButton asChild className="cursor-pointer hover:text-[#CD4849]">
+																<button
+																	type="button"
+																	className={`w-full ${isSubGroupActive ? "text-[#CD4849] font-medium" : ""}`}
+																>
+																	{subItem.icon && <subItem.icon className={isSubGroupActive ? "text-[#CD4849]" : ""} />}
+																	<span>{subItem.title}</span>
+																	<ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/sub:rotate-90" />
+																</button>
+															</SidebarMenuSubButton>
+														</CollapsibleTrigger>
+														<CollapsibleContent>
+															<SidebarMenuSub className="border-slate-200 dark:border-slate-800">
+																{subItem.items.map((leaf) => (
+																	<SidebarMenuSubItem key={leaf.title}>
+																		<SidebarMenuSubButton
+																			asChild
+																			isActive={pathname === leaf.url}
+																			className="data-[active=true]:text-[#CD4849] data-[active=true]:font-medium data-[active=true]:bg-transparent hover:text-[#CD4849]"
+																		>
+																			<Link href={leaf.url}>
+																				<span>{leaf.title}</span>
+																			</Link>
+																		</SidebarMenuSubButton>
+																	</SidebarMenuSubItem>
+																))}
+															</SidebarMenuSub>
+														</CollapsibleContent>
+													</SidebarMenuSubItem>
+												</Collapsible>
+											);
+										}
+
+										// Tingkat 2 yang langsung link (Kalender, atau menu satu tingkat seperti Peminjaman Asset)
+										return (
+											<SidebarMenuSubItem key={subItem.title} className="relative before:absolute before:left-[-0.6rem] before:top-1/2 before:w-2 before:h-px before:bg-slate-200">
+												<SidebarMenuSubButton 
+													asChild 
+													isActive={isUrlMatch(subItem.url, pathname)}
+													className="data-[active=true]:text-[#CD4849] data-[active=true]:font-medium data-[active=true]:bg-transparent hover:text-[#CD4849]"
+												>
+													<Link href={subItem.url ?? "#"}>
+														{subItem.icon && <subItem.icon />}
+														<span>{subItem.title}</span>
+													</Link>
+												</SidebarMenuSubButton>
+											</SidebarMenuSubItem>
+										);
+									})}
 								</SidebarMenuSub>
 							</CollapsibleContent>
 						</SidebarMenuItem>

@@ -44,75 +44,55 @@ const data = {
 	],
 	hrms_collapsible: [
 		{
-			title: "Karyawan",
+			title: "IPI",
 			url: "#",
-			icon: Users,
+			icon: Building2,
 			isActive: false,
 			items: [
-				{ title: "Daftar Karyawan", url: "/hrms/employees" },
-				// { title: "Penempatan Karyawan", url: "/hrms/employees/configuration" },
+				{
+					title: "Karyawan",
+					icon: Users,
+					items: [{ title: "Daftar Karyawan", url: "/IPI/karyawan" }],
+				},
+				{
+					title: "Kehadiran",
+					icon: CalendarCheck,
+					items: [{ title: "Daftar Kehadiran", url: "/IPI/kehadiran/list" }],
+				},
+				{
+					title: "Cuti",
+					icon: CalendarOff,
+					items: [
+						{ title: "Daftar Cuti", url: "/IPI/cuti/applications" },
+						{ title: "Alokasi Cuti", url: "/IPI/cuti/allocation" },
+					],
+				},
+				{
+					title: "Kalender",
+					icon: CalendarDays,
+					url: "/IPI/kalender",
+				},
+				{
+					title: "Pengaturan",
+					icon: Settings2,
+					items: [
+						{ title: "Organisasi", url: "/IPI/pengaturan/organization" },
+						{ title: "Kehadiran", url: "/IPI/pengaturan/attendance" },
+						{ title: "Cuti", url: "/IPI/pengaturan/attendance/leave" },
+					],
+				},
 			],
 		},
 		{
-			title: "Kehadiran",
+			title: "Peminjaman Asset",
 			url: "#",
-			icon: CalendarCheck,
+			icon: ClipboardList,
 			isActive: false,
 			items: [
-				{ title: "Daftar Kehadiran", url: "/hrms/attendance/list" },
-			],
-		},
-		{
-			title: "Cuti",
-			url: "#",
-			icon: CalendarOff,
-			isActive: false,
-			items: [
-				{ title: "Daftar Cuti", url: "/hrms/leave/applications" },
-				{ title: "Alokasi Cuti", url: "/hrms/leave/allocation" },
-			],
-		},
-		
-		{
-    		title: "Peminjaman Asset",
-    		url: "#",
-    		icon: ClipboardList,
-    		isActive: false,
-    		items: [
-        		{
-            	title: "Daftar Kategori",
-           		url: "/peminjaman-asset/daftar-kategori",
-        		},
-        		{
-            	title: "Daftar Asset",
-            	url: "/peminjaman-asset/daftar-asset",
-        		},
-        		{
-            	title: "Daftar Peminjaman",
-            	url: "/peminjaman-asset/daftar-peminjaman",
-        		},
-        		{
-            	title: "Daftar Pengembalian",
-            	url: "/peminjaman-asset/daftar-pengembalian",
-        		},
-    		],
-		},
-
-		{
-			title: "Kalender",
-			url: "/hrms/leave/calendar",
-			icon: CalendarDays,
-		},
-
-		{
-			title: "Pengaturan",
-			url: "#",
-			icon: Settings2,
-			isActive: false,
-			items: [
-				{ title: "Organisasi", url: "/hrms/settings/organization" },
-				{ title: "Kehadiran", url: "/hrms/settings/attendance" },
-				{ title: "Cuti", url: "/hrms/settings/leave" },
+				{ title: "Daftar Kategori", url: "/peminjaman-asset/daftar-kategori" },
+				{ title: "Daftar Asset", url: "/peminjaman-asset/daftar-asset" },
+				{ title: "Daftar Peminjaman", url: "/peminjaman-asset/daftar-peminjaman" },
+				{ title: "Daftar Pengembalian", url: "/peminjaman-asset/daftar-pengembalian" },
 			],
 		},
 	],
@@ -148,4 +128,3 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 		</Sidebar>
 	);
 }
-

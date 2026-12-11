@@ -119,22 +119,22 @@ function NotificationItem({
 
 function mapFrappeLink(link: string): string | null {
     // Map Frappe internal links to Next.js routes
-    // e.g., /app/leave-application/LA-001 -> /hrms/leave
-    // e.g., /app/attendance/ATT-001 -> /hrms/attendance
+    // e.g., /app/leave-application/LA-001 -> /IPI/cuti
+    // e.g., /app/attendance/ATT-001 -> /IPI/kehadiran
     if (link.includes("leave-application") || link.includes("Leave Application")) {
-        return "/hrms/leave";
+        return "/IPI/kehadiran/leave";
     }
     if (link.includes("attendance") || link.includes("Attendance")) {
-        return "/hrms/attendance";
+        return "/IPI/kehadiran";
     }
     if (link.includes("employee") || link.includes("Employee")) {
-        return "/hrms/employees";
+        return "/IPI/karyawan";
     }
     if (link.includes("shift") || link.includes("Shift")) {
-        return "/hrms/attendance";
+        return "/IPI/kehadiran/shift";
     }
     if (link.includes("leave-allocation") || link.includes("Leave Allocation")) {
-        return "/hrms/leave";
+        return "/IPI/kehadiran/leave";
     }
     return null;
 }

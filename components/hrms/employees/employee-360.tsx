@@ -771,7 +771,7 @@ export default function Employee360({ employeeId }: { employeeId: string }) {
             <div className="w-full flex flex-col items-center justify-center py-20 text-center gap-4">
                 <h2 className="text-2xl font-bold">Karyawan tidak ditemukan</h2>
                 <p className="text-muted-foreground">Data karyawan dengan ID {employeeId} tidak ada di sistem.</p>
-                <Button onClick={() => router.push("/hrms/employees")}>Kembali ke Daftar Karyawan</Button>
+                <Button onClick={() => router.push("/IPI/karyawan")}>Kembali ke Daftar Karyawan</Button>
             </div>
         );
     }
@@ -797,7 +797,7 @@ export default function Employee360({ employeeId }: { employeeId: string }) {
         <div className="w-full space-y-6">
             <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                    <Button variant="outline" size="icon" onClick={() => router.push("/hrms/employees")}>
+                    <Button variant="outline" size="icon" onClick={() => router.push("/IPI/karyawan")}>
                         <ArrowLeft className="h-4 w-4" />
                     </Button>
                     <div>
@@ -805,7 +805,7 @@ export default function Employee360({ employeeId }: { employeeId: string }) {
                         <p className="text-sm text-muted-foreground">Detail informasi komprehensif karyawan</p>
                     </div>
                 </div>
-                <Button className="gap-2" variant="outline" onClick={() => router.push(`/hrms/employees/edit/${employeeId}`)}>
+                <Button className="gap-2" variant="outline" onClick={() => router.push(`/IPI/karyawan/edit/${employeeId}`)}>
                     <Pencil className="h-4 w-4" />
                     Edit Karyawan
                 </Button>

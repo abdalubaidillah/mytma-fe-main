@@ -132,7 +132,7 @@ export default function CreateEmployeePage() {
         onSuccess: () => {
             toast.success("Karyawan berhasil ditambahkan!");
             queryClient.invalidateQueries({ queryKey: ["employees-list"] });
-            router.push("/hrms/employees"); 
+            router.push("/IPI/karyawan"); 
         },
         onError: (error: Error) => {
             toast.error(`Gagal menyimpan: ${error.message}`);

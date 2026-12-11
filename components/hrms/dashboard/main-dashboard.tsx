@@ -125,7 +125,7 @@ function AttendanceSummaryCard({
             val: stats.present,
             color: "bg-emerald-500",
             chartColor: "#10b981",
-            href: "/hrms/attendance/list?status=Present&date=today",
+            href: "/IPI/kehadiran/list?status=Present&date=today",
             description: "Daftar Hadir Hari Ini",
         },
         {
@@ -133,7 +133,7 @@ function AttendanceSummaryCard({
             val: stats.absent,
             color: "bg-red-500",
             chartColor: "#ef4444",
-            href: "/hrms/attendance/list?status=Absent&date=today",
+            href: "/IPI/kehadiran/list?status=Absent&date=today",
             description: "Daftar Absen Hari Ini",
         },
         {
@@ -141,7 +141,7 @@ function AttendanceSummaryCard({
             val: stats.onLeave,
             color: "bg-purple-500",
             chartColor: "#8b5cf6",
-            href: "/hrms/attendance/list?status=On Leave&date=today",
+            href: "/IPI/kehadiran/list?status=On Leave&date=today",
             description: "Daftar Cuti / Izin Hari Ini",
         },
     ];
@@ -475,7 +475,7 @@ export default function MainDashboard() {
                                     iconColor="text-blue-600 dark:text-blue-400"
                                     loading={summaryLoading || employeesLoading}
                                     subtitle="Total karyawan aktif"
-                                    href="/hrms/employees"
+                                    href="/IPI/karyawan"
                                 />
                                 <DashboardStatCard
                                     title="Hadir Hari Ini"
@@ -485,7 +485,7 @@ export default function MainDashboard() {
                                     iconColor="text-emerald-600 dark:text-emerald-400"
                                     loading={summaryLoading}
                                     subtitle={`${presentPercentage}%`}
-                                    href="/hrms/attendance/list?status=Present&date=today"
+                                    href="/IPI/kehadiran/list?status=Present&date=today"
                                 />
                                 <DashboardStatCard
                                     title="Cuti Hari Ini"
@@ -495,7 +495,7 @@ export default function MainDashboard() {
                                     iconColor="text-violet-600 dark:text-violet-400"
                                     loading={summaryLoading}
                                     subtitle="Hari ini"
-                                    href="/hrms/attendance/list?status=On Leave&date=today"
+                                    href="/IPI/kehadiran/list?status=On Leave&date=today"
                                 />
                                 <DashboardStatCard
                                     title="Persetujuan"

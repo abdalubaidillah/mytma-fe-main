@@ -543,7 +543,7 @@ export default function MainPageAttendance({ embedded = false }: { embedded?: bo
                     </div>
                 )}
 
-                    {/* Daftar Kehadiran dipindahkan ke /hrms/attendance/list */}
+                    {/* Daftar Kehadiran dipindahkan ke /IPI/kehadiran/list */}
             </div>
         </div>
     );

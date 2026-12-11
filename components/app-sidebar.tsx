@@ -96,12 +96,27 @@ const data = {
 			],
 		},
 	],
+	approval: [
+    {
+        title: "Persetujuan",
+        url: "#",
+        icon: CheckSquare,
+        isActive: false,
+        items: [
+            {
+                title: "Cuti & Kehadiran",
+                icon: CalendarCheck,
+                url: "/hrms/approvals",
+            },
+            {
+                title: "Peminjaman Asset",
+                icon: ClipboardList,
+                url: "/hrms/approvals/asset",
+            },
+        ],
+    },
+],
 	operations: [
-		{
-			name: "Persetujuan",
-			url: "/hrms/approvals",
-			icon: CheckSquare,
-		},
 		{
 			name: "Audit Trail",
 			url: "/hrms/audit-trail",
@@ -119,6 +134,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 			<SidebarContent>
 				<NavWithoutChildren items={data.core} />
 				<NavWithChildren items={data.hrms_collapsible} />
+				<NavWithChildren items={data.approval} />
 				<NavWithoutChildren items={data.operations} />
 			</SidebarContent>
 			<SidebarFooter>

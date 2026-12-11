@@ -1,12 +1,15 @@
+
 /* ===== HALAMAN UTAMA ===== */
 .page {
   --brand: #8c1a2e;
   --brand-soft: #fbeef0;
   --bg: #f7f7f8;
-  --surface: #fff;
+  --surface: #ffffff;
+  --surface-hover: #f0f0f1;
   --line: #e4e4e7;
   --text: #09090b;
   --muted: #71717a;
+
   --ok-bg: #dcfce7;
   --ok: #15803d;
   --warn-bg: #fef3c7;
@@ -21,8 +24,39 @@
   font-size: 14px;
   line-height: 1.43;
   color: var(--text);
+  background: var(--bg);
+  color-scheme: light;
 }
 
+/* ===== MODE GELAP ===== */
+:global(html.dark) .page,
+:global(body.dark) .page,
+:global(.dark) .page,
+:global(html[data-theme="dark"]) .page,
+:global(body[data-theme="dark"]) .page,
+:global([data-theme="dark"]) .page {
+  --brand-soft: #421c27;
+
+  --bg: #000000;
+  --surface: #090909;
+  --surface-hover: #191919;
+  --line: #292929;
+  --text: #ffffff;
+  --muted: #a1a1aa;
+
+  --ok-bg: #173c2b;
+  --ok: #86efac;
+  --warn-bg: #493719;
+  --warn: #fcd34d;
+  --use-bg: #302650;
+  --use: #c4b5fd;
+
+  background: #000000;
+  color: #ffffff;
+  color-scheme: dark;
+}
+
+/* ===== ELEMEN DASAR ===== */
 .page button,
 .page input,
 .page select {
@@ -135,12 +169,12 @@
   cursor: pointer;
 }
 
-/* ===== KARTU TABEL (meniru tabel Cuti) ===== */
+/* ===== KARTU TABEL ===== */
 .tableCard {
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
 }
 
 .tableWrap {
@@ -151,10 +185,11 @@
   width: 100%;
   border-collapse: collapse;
   min-width: 720px;
+  background: var(--surface);
 }
 
 .tableWrap th {
-  background: #fff;
+  background: var(--surface);
   text-align: left;
   font-weight: 600;
   font-size: 14px;
@@ -176,6 +211,7 @@
   background: transparent;
   padding: 0;
   font-weight: 600;
+  color: var(--text);
 }
 
 .sortBtn svg {
@@ -191,6 +227,8 @@
   vertical-align: middle;
   font-size: 14px;
   height: 52px;
+  color: var(--text);
+  background: var(--surface);
 }
 
 .nameCell b {
@@ -257,10 +295,10 @@
 }
 
 .iconBtn:hover {
-  background: var(--bg);
+  background: var(--surface-hover);
 }
 
-/* Selector diperkuat supaya warna tidak tertimpa ".page button" */
+/* ===== TOMBOL PROSES ===== */
 .page .processBtn {
   display: inline-flex;
   align-items: center;
@@ -320,6 +358,7 @@
   height: 36px;
   padding: 0 10px;
   background: var(--surface);
+  color: var(--text);
   cursor: pointer;
 }
 
@@ -337,6 +376,7 @@
   height: 32px;
   border: 1px solid var(--line);
   background: var(--surface);
+  color: var(--text);
   border-radius: 8px;
   display: grid;
   place-items: center;
@@ -348,7 +388,7 @@
 }
 
 .pager button:hover:not(:disabled) {
-  background: var(--bg);
+  background: var(--surface-hover);
 }
 
 .pager button:disabled {
@@ -370,7 +410,9 @@
 
 .dialog {
   width: min(460px, 100%);
-  background: #fff;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
   overflow: hidden;
@@ -403,7 +445,7 @@
 }
 
 .dialogHeader button:hover {
-  background: var(--bg);
+  background: var(--surface-hover);
 }
 
 .dialogBody {
@@ -451,13 +493,13 @@
 }
 
 .page .cancelBtn {
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line);
 }
 
 .page .cancelBtn:hover {
-  background: var(--bg);
+  background: var(--surface-hover);
 }
 
 .page .confirmBtn {

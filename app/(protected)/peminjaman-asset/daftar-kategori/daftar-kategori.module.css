@@ -1,4 +1,3 @@
-
 /* ===== HALAMAN UTAMA ===== */
 .page {
   --brand: #8c1a2e;
@@ -266,6 +265,7 @@
 }
 
 /* ===== AKSI ===== */
+/* Semua tombol aksi (lihat, edit, hapus) memakai warna dan hover yang sama */
 .rowActions {
   display: flex;
   align-items: center;
@@ -291,19 +291,6 @@
 
 .actionButton:hover {
   background: var(--bg);
-}
-
-.actionButton.editAction:hover {
-  color: #2563eb;
-  background: #eff6ff;
-}
-
-.actionButton.dangerAction {
-  color: #dc2626;
-}
-
-.actionButton.dangerAction:hover {
-  background: #fef2f2;
 }
 
 /* ===== DATA KOSONG ===== */
@@ -490,6 +477,12 @@
 .dialogDetails b {
   color: var(--text);
   font-weight: 600;
+}
+
+/* Teks pada dialog konfirmasi edit/hapus */
+.confirmText {
+  margin: 0;
+  color: var(--muted);
 }
 
 .dlgActions {

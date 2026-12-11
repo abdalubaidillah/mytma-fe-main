@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -6,6 +7,7 @@ import {
   Tags, Search, Plus, Package, Eye, Pencil, Trash2,
   ChevronsUpDown, ChevronUp, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
+  AlertTriangle, Save,
 } from "lucide-react";
 
 import {
@@ -16,6 +18,11 @@ import {
 import s from "./daftar-kategori.module.css";
 
 type SortKey = "nama" | "deskripsi" | "jumlahAsset";
+
+type PendingSaveData = {
+  nama: string;
+  deskripsi: string;
+};
 
 const PAGE_SIZES = [5, 10, 20, 50];
 
@@ -31,9 +38,13 @@ export default function DaftarKategoriPage() {
   const [toast, setToast] = useState("");
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [pendingDeleteCategory, setPendingDeleteCategory] = useState<Category | null>(null);
+  const [pendingSaveData, setPendingSaveData] = useState<PendingSaveData | null>(null);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const detailDialogRef = useRef<HTMLDialogElement>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const saveDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   // Menghitung statistik kategori
@@ -59,9 +70,14 @@ export default function DaftarKategoriPage() {
     );
 
     if (!sort) return list;
+
     const dir = sort.dir === "asc" ? 1 : -1;
+
     return [...list].sort((a, b) => {
-      if (sort.key === "jumlahAsset") return (a.jumlahAsset - b.jumlahAsset) * dir;
+      if (sort.key === "jumlahAsset") {
+        return (a.jumlahAsset - b.jumlahAsset) * dir;
+      }
+
       return String(a[sort.key]).localeCompare(String(b[sort.key]), "id") * dir;
     });
   }, [categories, query, sort]);
@@ -70,7 +86,6 @@ export default function DaftarKategoriPage() {
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
   const start = (current - 1) * pageSize;
-
   const rows = filtered.slice(start, start + pageSize);
 
   // Notifikasi
@@ -84,7 +99,9 @@ export default function DaftarKategoriPage() {
 
   const toggleSort = (key: SortKey) => {
     setSort((prev) =>
-      prev?.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }
+      prev?.key === key
+        ? { key, dir: prev.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: "asc" }
     );
   };
 
@@ -100,21 +117,14 @@ export default function DaftarKategoriPage() {
 
     if (!nama) return;
 
+    // Jika sedang mengubah kategori, tampilkan konfirmasi
     if (editingCategory) {
-      setCategories((prev) =>
-        prev.map((category) =>
-          category.id === editingCategory.id
-            ? { ...category, nama, deskripsi }
-            : category
-        )
-      );
-      setToast("Kategori berhasil diubah");
-      setEditingCategory(null);
-      form.reset();
-      dialogRef.current?.close();
+      setPendingSaveData({ nama, deskripsi });
+      saveDialogRef.current?.showModal();
       return;
     }
 
+    // Jika menambahkan kategori baru, langsung simpan
     const baru: Category = {
       id: Math.max(0, ...categories.map((c) => c.id)) + 1,
       nama,
@@ -130,6 +140,38 @@ export default function DaftarKategoriPage() {
 
     form.reset();
     dialogRef.current?.close();
+  };
+
+  // Konfirmasi menyimpan perubahan kategori
+  const confirmSave = () => {
+    if (!editingCategory || !pendingSaveData) return;
+
+    setCategories((prev) =>
+      prev.map((category) =>
+        category.id === editingCategory.id
+          ? {
+              ...category,
+              nama: pendingSaveData.nama,
+              deskripsi: pendingSaveData.deskripsi,
+            }
+          : category
+      )
+    );
+
+    setToast("Kategori berhasil diubah");
+
+    setPendingSaveData(null);
+    setEditingCategory(null);
+
+    saveDialogRef.current?.close();
+    dialogRef.current?.close();
+    formRef.current?.reset();
+  };
+
+  // Membatalkan penyimpanan perubahan
+  const cancelSave = () => {
+    saveDialogRef.current?.close();
+    setPendingSaveData(null);
   };
 
   // Aksi kategori
@@ -154,19 +196,47 @@ export default function DaftarKategoriPage() {
     }
 
     if (action === "hapus") {
-      setCategories((prev) => prev.filter((c) => c.id !== id));
-      setToast("Kategori berhasil dihapus");
+      setPendingDeleteCategory(category);
+      deleteDialogRef.current?.showModal();
+      return;
     }
   };
 
+  // Konfirmasi hapus kategori
+  const confirmDelete = () => {
+    if (!pendingDeleteCategory) return;
+
+    setCategories((prev) =>
+      prev.filter((c) => c.id !== pendingDeleteCategory.id)
+    );
+
+    setToast("Kategori berhasil dihapus");
+    setPendingDeleteCategory(null);
+    deleteDialogRef.current?.close();
+  };
+
+  // Membatalkan penghapusan
+  const cancelDelete = () => {
+    deleteDialogRef.current?.close();
+    setPendingDeleteCategory(null);
+  };
+
+  // Ikon sorting
   const sortIcon = (key: SortKey) => {
     if (sort?.key !== key) return <ChevronsUpDown size={16} />;
-    return sort.dir === "asc" ? <ChevronUp size={16} /> : <ChevronDown size={16} />;
+
+    return sort.dir === "asc"
+      ? <ChevronUp size={16} />
+      : <ChevronDown size={16} />;
   };
 
   const SortHead = ({ k, label }: { k: SortKey; label: string }) => (
     <th aria-sort={sort?.key === k ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
-      <button type="button" className={s.sortBtn} onClick={() => toggleSort(k)}>
+      <button
+        type="button"
+        className={s.sortBtn}
+        onClick={() => toggleSort(k)}
+      >
         {label}
         {sortIcon(k)}
       </button>
@@ -280,6 +350,7 @@ export default function DaftarKategoriPage() {
                       >
                         <Eye size={16} />
                       </button>
+
                       <button
                         className={`${s.actionButton} ${s.editAction}`}
                         type="button"
@@ -289,6 +360,7 @@ export default function DaftarKategoriPage() {
                       >
                         <Pencil size={16} />
                       </button>
+
                       <button
                         className={`${s.actionButton} ${s.dangerAction}`}
                         type="button"
@@ -318,19 +390,35 @@ export default function DaftarKategoriPage() {
             <b>Rows per page</b>
             <select
               value={pageSize}
-              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
             >
-              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+              {PAGE_SIZES.map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
             </select>
           </label>
 
           <b className={s.pageOf}>Page {current} of {pages}</b>
 
           <div className={s.pager}>
-            <button type="button" disabled={current === 1} onClick={() => setPage(1)} aria-label="Halaman pertama"><ChevronsLeft size={16} /></button>
-            <button type="button" disabled={current === 1} onClick={() => setPage(current - 1)} aria-label="Sebelumnya"><ChevronLeft size={16} /></button>
-            <button type="button" disabled={current === pages} onClick={() => setPage(current + 1)} aria-label="Berikutnya"><ChevronRight size={16} /></button>
-            <button type="button" disabled={current === pages} onClick={() => setPage(pages)} aria-label="Halaman terakhir"><ChevronsRight size={16} /></button>
+            <button type="button" disabled={current === 1} onClick={() => setPage(1)} aria-label="Halaman pertama">
+              <ChevronsLeft size={16} />
+            </button>
+
+            <button type="button" disabled={current === 1} onClick={() => setPage(current - 1)} aria-label="Sebelumnya">
+              <ChevronLeft size={16} />
+            </button>
+
+            <button type="button" disabled={current === pages} onClick={() => setPage(current + 1)} aria-label="Berikutnya">
+              <ChevronRight size={16} />
+            </button>
+
+            <button type="button" disabled={current === pages} onClick={() => setPage(pages)} aria-label="Halaman terakhir">
+              <ChevronsRight size={16} />
+            </button>
           </div>
         </div>
       </div>
@@ -392,6 +480,7 @@ export default function DaftarKategoriPage() {
       >
         <form method="dialog">
           <h2 id="category-detail-title">Detail kategori</h2>
+
           {selectedCategory && (
             <div className={s.dialogDetails}>
               <p><b>Nama kategori</b>{selectedCategory.nama}</p>
@@ -399,10 +488,213 @@ export default function DaftarKategoriPage() {
               <p><b>Jumlah aset</b>{selectedCategory.jumlahAsset} unit</p>
             </div>
           )}
+
           <div className={s.dlgActions}>
             <button type="submit" className={s.btn}>Tutup</button>
           </div>
         </form>
+      </dialog>
+
+      {/* Modal Konfirmasi Hapus */}
+      <dialog
+        ref={deleteDialogRef}
+        aria-labelledby="delete-category-title"
+        style={{
+          width: "min(420px, calc(100% - 32px))",
+          maxWidth: "420px",
+          padding: 0,
+          border: "1px solid #353535",
+          borderRadius: "16px",
+          background: "#181818",
+          color: "#ffffff",
+          margin: "auto",
+          boxShadow: "0 20px 60px rgba(0,0,0,0.45)",
+        }}
+      >
+        <div style={{ padding: "26px" }}>
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            marginBottom: "18px",
+          }}>
+            <div style={{
+              width: "42px",
+              height: "42px",
+              minWidth: "42px",
+              borderRadius: "12px",
+              background: "rgba(220, 65, 65, 0.13)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#e05252",
+            }}>
+              <AlertTriangle size={21} />
+            </div>
+
+            <h2 id="delete-category-title" style={{
+              margin: 0,
+              fontSize: "19px",
+              fontWeight: 650,
+              color: "#ffffff",
+            }}>
+              Konfirmasi Hapus
+            </h2>
+          </div>
+
+          <p style={{
+            fontSize: "14px",
+            lineHeight: 1.7,
+            color: "#b8b8b8",
+            margin: "0 0 26px",
+          }}>
+            Apakah Anda yakin ingin menghapus kategori{" "}
+            <strong style={{ color: "#ffffff", fontWeight: 600 }}>
+              {pendingDeleteCategory?.nama}
+            </strong>
+            ?
+          </p>
+
+          <div style={{
+            display: "flex",
+            justifyContent: "flex-end",
+            alignItems: "center",
+            gap: "10px",
+          }}>
+            <button
+              type="button"
+              onClick={cancelDelete}
+              style={{
+                padding: "10px 20px",
+                borderRadius: "9px",
+                border: "1px solid #414141",
+                background: "#242424",
+                color: "#eeeeee",
+                fontSize: "14px",
+                fontWeight: 500,
+                cursor: "pointer",
+              }}
+            >
+              Batal
+            </button>
+
+            <button
+              type="button"
+              onClick={confirmDelete}
+              style={{
+                padding: "10px 20px",
+                borderRadius: "9px",
+                border: "1px solid #d84b4b",
+                background: "#d84b4b",
+                color: "#ffffff",
+                fontSize: "14px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Ya, Hapus
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      {/* Modal Konfirmasi Simpan Perubahan */}
+      <dialog
+        ref={saveDialogRef}
+        aria-labelledby="save-category-title"
+        style={{
+          width: "min(420px, calc(100% - 32px))",
+          maxWidth: "420px",
+          padding: 0,
+          border: "1px solid #353535",
+          borderRadius: "16px",
+          background: "#181818",
+          color: "#ffffff",
+          margin: "auto",
+          boxShadow: "0 20px 60px rgba(0,0,0,0.45)",
+        }}
+      >
+        <div style={{ padding: "26px" }}>
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            marginBottom: "18px",
+          }}>
+            <div style={{
+              width: "42px",
+              height: "42px",
+              minWidth: "42px",
+              borderRadius: "12px",
+              background: "rgba(220, 65, 65, 0.13)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#e05252",
+            }}>
+              <Save size={21} />
+            </div>
+
+            <h2 id="save-category-title" style={{
+              margin: 0,
+              fontSize: "19px",
+              fontWeight: 650,
+              color: "#ffffff",
+            }}>
+              Konfirmasi Simpan
+            </h2>
+          </div>
+
+          <p style={{
+            fontSize: "14px",
+            lineHeight: 1.7,
+            color: "#b8b8b8",
+            margin: "0 0 26px",
+          }}>
+            Apakah Anda yakin ingin menyimpan perubahan?
+          </p>
+
+          <div style={{
+            display: "flex",
+            justifyContent: "flex-end",
+            alignItems: "center",
+            gap: "10px",
+          }}>
+            <button
+              type="button"
+              onClick={cancelSave}
+              style={{
+                padding: "10px 20px",
+                borderRadius: "9px",
+                border: "1px solid #414141",
+                background: "#242424",
+                color: "#eeeeee",
+                fontSize: "14px",
+                fontWeight: 500,
+                cursor: "pointer",
+              }}
+            >
+              Batal
+            </button>
+
+            <button
+              type="button"
+              onClick={confirmSave}
+              style={{
+                padding: "10px 20px",
+                borderRadius: "9px",
+                border: "1px solid #d84b4b",
+                background: "#d84b4b",
+                color: "#ffffff",
+                fontSize: "14px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Ya, Simpan
+            </button>
+          </div>
+        </div>
       </dialog>
 
       {/* Toast */}

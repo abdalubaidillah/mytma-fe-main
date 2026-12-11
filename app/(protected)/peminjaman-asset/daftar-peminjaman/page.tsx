@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -6,15 +7,41 @@ import {
   Package, Clock, Users, Search, Plus, Eye, Pencil, Trash2,
   ChevronsUpDown, ChevronUp, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
+  AlertTriangle, Save,
 } from "lucide-react";
 
 import { STATUS_LABEL, buildInitialLoans } from "./data";
 import type { Peminjaman, Status } from "./data";
 import s from "./daftar-peminjaman.module.css";
 
-type SortKey = "aset" | "peminjam" | "tanggalPinjam" | "jatuhTempo" | "status";
+type SortKey =
+  | "aset"
+  | "peminjam"
+  | "tanggalPinjam"
+  | "jatuhTempo"
+  | "status";
+
+type PendingSaveData = {
+  id: string;
+  aset: string;
+  peminjam: string;
+  tanggalPinjam: string;
+  jatuhTempo: string;
+};
 
 const PAGE_SIZES = [5, 10, 20, 50];
+
+const confirmationStyle = {
+  width: "min(420px, calc(100% - 32px))",
+  maxWidth: "420px",
+  padding: 0,
+  border: "1px solid #353535",
+  borderRadius: "16px",
+  background: "#181818",
+  color: "#ffffff",
+  margin: "auto",
+  boxShadow: "0 20px 60px rgba(0,0,0,0.45)",
+} as const;
 
 function formatTanggal(tanggal: string) {
   if (!tanggal) return "-";
@@ -30,17 +57,28 @@ function formatTanggal(tanggal: string) {
 }
 
 export default function DaftarPeminjamanPage() {
-  // TODO backend: ganti dengan fetch dari API
   const [loans, setLoans] = useState<Peminjaman[]>(buildInitialLoans);
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" } | null>(null);
+  const [sort, setSort] = useState<{
+    key: SortKey;
+    dir: "asc" | "desc";
+  } | null>(null);
+
   const [toast, setToast] = useState("");
 
+  const [editingLoan, setEditingLoan] = useState<Peminjaman | null>(null);
+  const [pendingDeleteLoan, setPendingDeleteLoan] =
+    useState<Peminjaman | null>(null);
+  const [pendingSaveData, setPendingSaveData] =
+    useState<PendingSaveData | null>(null);
+
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const saveDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -48,7 +86,9 @@ export default function DaftarPeminjamanPage() {
   const stats = useMemo(
     () => ({
       aktif: loans.filter(
-        (t) => t.status === "dipinjam" || t.status === "jatuh tempo"
+        (t) =>
+          t.status === "dipinjam" ||
+          t.status === "jatuh tempo"
       ).length,
 
       jatuhTempo: loans.filter(
@@ -78,9 +118,15 @@ export default function DaftarPeminjamanPage() {
     );
 
     if (!sort) return list;
+
     const dir = sort.dir === "asc" ? 1 : -1;
+
     return [...list].sort(
-      (a, b) => String(a[sort.key]).localeCompare(String(b[sort.key]), "id") * dir
+      (a, b) =>
+        String(a[sort.key]).localeCompare(
+          String(b[sort.key]),
+          "id"
+        ) * dir
     );
   }, [loans, query, status, sort]);
 
@@ -90,10 +136,13 @@ export default function DaftarPeminjamanPage() {
   const start = (current - 1) * pageSize;
   const rows = filtered.slice(start, start + pageSize);
 
-  // Shortcut pencarian (Ctrl+K)
+  // Shortcut pencarian Ctrl + K
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k"
+      ) {
         e.preventDefault();
         searchRef.current?.focus();
       }
@@ -113,33 +162,69 @@ export default function DaftarPeminjamanPage() {
     return () => clearTimeout(id);
   }, [toast]);
 
+  // Sorting
   const toggleSort = (key: SortKey) => {
     setSort((prev) =>
-      prev?.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }
+      prev?.key === key
+        ? {
+            key,
+            dir: prev.dir === "asc" ? "desc" : "asc",
+          }
+        : { key, dir: "asc" }
     );
   };
 
-  // Aksi baris
-  const handleMenuAction = (
-    act: "detail" | "ubah" | "hapus",
-    kode: string
-  ) => {
-    if (act === "hapus") {
-      // TODO backend: DELETE /api/peminjaman/:kode
-      setLoans((prev) => prev.filter((t) => t.kode !== kode));
-      setToast("Peminjaman dihapus");
-    } else {
-      // TODO: arahkan ke halaman detail / form ubah
-      setToast(
-        act === "detail"
-          ? "Detail peminjaman belum tersedia"
-          : "Ubah peminjaman belum tersedia"
-      );
-    }
+  // Melihat detail peminjaman
+  const handleDetail = (kode: string) => {
+    const loan = loans.find((t) => t.kode === kode);
+
+    if (!loan) return;
+
+    setToast(`Detail peminjaman: ${loan.kode}`);
   };
 
-  // Tambah peminjaman
-  const handleAdd = (e: FormEvent<HTMLFormElement>) => {
+  // Membuka form edit
+  const handleEdit = (kode: string) => {
+    const loan = loans.find((t) => t.kode === kode);
+
+    if (!loan) return;
+
+    setEditingLoan(loan);
+    dialogRef.current?.showModal();
+  };
+
+  // Membuka konfirmasi hapus
+  const handleDelete = (kode: string) => {
+    const loan = loans.find((t) => t.kode === kode);
+
+    if (!loan) return;
+
+    setPendingDeleteLoan(loan);
+    deleteDialogRef.current?.showModal();
+  };
+
+  // Konfirmasi hapus
+  const confirmDelete = () => {
+    if (!pendingDeleteLoan) return;
+
+    setLoans((prev) =>
+      prev.filter((t) => t.id !== pendingDeleteLoan.id)
+    );
+
+    setToast("Peminjaman berhasil dihapus");
+
+    setPendingDeleteLoan(null);
+    deleteDialogRef.current?.close();
+  };
+
+  // Membatalkan hapus
+  const cancelDelete = () => {
+    deleteDialogRef.current?.close();
+    setPendingDeleteLoan(null);
+  };
+
+  // Tambah atau edit peminjaman
+  const handleSave = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const d = new FormData(e.currentTarget);
@@ -149,16 +234,38 @@ export default function DaftarPeminjamanPage() {
     const tanggalPinjam = String(d.get("tanggalPinjam") ?? "");
     const jatuhTempo = String(d.get("jatuhTempo") ?? "");
 
-    if (jatuhTempo < tanggalPinjam) {
-      setToast("Tanggal jatuh tempo tidak boleh sebelum tanggal pinjam");
+    if (!aset || !peminjam || !tanggalPinjam || !jatuhTempo) {
       return;
     }
 
-    // TODO backend: POST /api/peminjaman
+    if (jatuhTempo < tanggalPinjam) {
+      setToast(
+        "Tanggal jatuh tempo tidak boleh sebelum tanggal pinjam"
+      );
+      return;
+    }
+
+    // Jika sedang edit, tampilkan konfirmasi
+    if (editingLoan) {
+      setPendingSaveData({
+        id: editingLoan.id,
+        aset,
+        peminjam,
+        tanggalPinjam,
+        jatuhTempo,
+      });
+
+      saveDialogRef.current?.showModal();
+      return;
+    }
+
+    // Jika tambah peminjaman baru, langsung simpan
     setLoans((prev) => {
       const max = Math.max(
         0,
-        ...prev.map((t) => Number(t.kode.replace(/\D/g, "")))
+        ...prev.map((t) =>
+          Number(t.kode.replace(/\D/g, ""))
+        )
       );
 
       const baru: Peminjaman = {
@@ -175,10 +282,93 @@ export default function DaftarPeminjamanPage() {
     });
 
     setPage(1);
+    setQuery("");
+    setStatus("");
+
     dialogRef.current?.close();
     formRef.current?.reset();
+
     setToast("Peminjaman berhasil ditambahkan");
   };
+
+  // Konfirmasi simpan perubahan
+  const confirmSave = () => {
+    if (!pendingSaveData) return;
+
+    setLoans((prev) =>
+      prev.map((loan) =>
+        loan.id === pendingSaveData.id
+          ? {
+              ...loan,
+              aset: pendingSaveData.aset,
+              peminjam: pendingSaveData.peminjam,
+              tanggalPinjam: pendingSaveData.tanggalPinjam,
+              jatuhTempo: pendingSaveData.jatuhTempo,
+            }
+          : loan
+      )
+    );
+
+    setToast("Peminjaman berhasil diubah");
+
+    setPendingSaveData(null);
+    setEditingLoan(null);
+
+    saveDialogRef.current?.close();
+    dialogRef.current?.close();
+    formRef.current?.reset();
+  };
+
+  // Membatalkan simpan
+  const cancelSave = () => {
+    saveDialogRef.current?.close();
+    setPendingSaveData(null);
+  };
+
+  // Membuka form tambah
+  const openAddDialog = () => {
+    setEditingLoan(null);
+    formRef.current?.reset();
+    dialogRef.current?.showModal();
+  };
+
+  // Ikon sorting
+  const sortIcon = (key: SortKey) => {
+    if (sort?.key !== key) {
+      return <ChevronsUpDown size={16} />;
+    }
+
+    return sort.dir === "asc"
+      ? <ChevronUp size={16} />
+      : <ChevronDown size={16} />;
+  };
+
+  const SortHead = ({
+    k,
+    label,
+  }: {
+    k: SortKey;
+    label: string;
+  }) => (
+    <th
+      aria-sort={
+        sort?.key === k
+          ? sort.dir === "asc"
+            ? "ascending"
+            : "descending"
+          : "none"
+      }
+    >
+      <button
+        type="button"
+        className={s.sortBtn}
+        onClick={() => toggleSort(k)}
+      >
+        {label}
+        {sortIcon(k)}
+      </button>
+    </th>
+  );
 
   const statusClass: Record<Status, string> = {
     "jatuh tempo": s.jatuhTempo,
@@ -186,25 +376,12 @@ export default function DaftarPeminjamanPage() {
     menunggu: s.menunggu,
   };
 
-  const sortIcon = (key: SortKey) => {
-    if (sort?.key !== key) return <ChevronsUpDown size={16} />;
-    return sort.dir === "asc" ? <ChevronUp size={16} /> : <ChevronDown size={16} />;
-  };
-
-  const SortHead = ({ k, label }: { k: SortKey; label: string }) => (
-    <th aria-sort={sort?.key === k ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
-      <button type="button" className={s.sortBtn} onClick={() => toggleSort(k)}>
-        {label}
-        {sortIcon(k)}
-      </button>
-    </th>
-  );
-
   const showingFrom = filtered.length ? start + 1 : 0;
   const showingTo = start + rows.length;
 
   return (
     <div className={s.page}>
+
       {/* Ringkasan */}
       <section className={s.stats} aria-label="Ringkasan peminjaman">
         <StatCard
@@ -266,10 +443,7 @@ export default function DaftarPeminjamanPage() {
         <button
           className={s.btn}
           type="button"
-          onClick={() => {
-            formRef.current?.reset();
-            dialogRef.current?.showModal();
-          }}
+          onClick={openAddDialog}
         >
           <Plus size={16} />
           Buat peminjaman
@@ -328,23 +502,28 @@ export default function DaftarPeminjamanPage() {
                         type="button"
                         className={s.iconBtn}
                         aria-label={`Lihat ${t.kode}`}
-                        onClick={() => handleMenuAction("detail", t.kode)}
+                        title="Lihat detail"
+                        onClick={() => handleDetail(t.kode)}
                       >
                         <Eye size={18} />
                       </button>
+
                       <button
                         type="button"
                         className={s.iconBtn}
                         aria-label={`Ubah ${t.kode}`}
-                        onClick={() => handleMenuAction("ubah", t.kode)}
+                        title="Ubah"
+                        onClick={() => handleEdit(t.kode)}
                       >
                         <Pencil size={18} />
                       </button>
+
                       <button
                         type="button"
                         className={`${s.iconBtn} ${s.danger}`}
                         aria-label={`Hapus ${t.kode}`}
-                        onClick={() => handleMenuAction("hapus", t.kode)}
+                        title="Hapus"
+                        onClick={() => handleDelete(t.kode)}
                       >
                         <Trash2 size={18} />
                       </button>
@@ -366,30 +545,80 @@ export default function DaftarPeminjamanPage() {
         <div className={s.footRight}>
           <label className={s.rowsPer}>
             <b>Rows per page</b>
+
             <select
               value={pageSize}
-              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
             >
-              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+              {PAGE_SIZES.map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
             </select>
           </label>
 
-          <b className={s.pageOf}>Page {current} of {pages}</b>
+          <b className={s.pageOf}>
+            Page {current} of {pages}
+          </b>
 
           <div className={s.pager}>
-            <button type="button" disabled={current === 1} onClick={() => setPage(1)} aria-label="Halaman pertama"><ChevronsLeft size={16} /></button>
-            <button type="button" disabled={current === 1} onClick={() => setPage(current - 1)} aria-label="Sebelumnya"><ChevronLeft size={16} /></button>
-            <button type="button" disabled={current === pages} onClick={() => setPage(current + 1)} aria-label="Berikutnya"><ChevronRight size={16} /></button>
-            <button type="button" disabled={current === pages} onClick={() => setPage(pages)} aria-label="Halaman terakhir"><ChevronsRight size={16} /></button>
+            <button
+              type="button"
+              disabled={current === 1}
+              onClick={() => setPage(1)}
+              aria-label="Halaman pertama"
+            >
+              <ChevronsLeft size={16} />
+            </button>
+
+            <button
+              type="button"
+              disabled={current === 1}
+              onClick={() => setPage(current - 1)}
+              aria-label="Sebelumnya"
+            >
+              <ChevronLeft size={16} />
+            </button>
+
+            <button
+              type="button"
+              disabled={current === pages}
+              onClick={() => setPage(current + 1)}
+              aria-label="Berikutnya"
+            >
+              <ChevronRight size={16} />
+            </button>
+
+            <button
+              type="button"
+              disabled={current === pages}
+              onClick={() => setPage(pages)}
+              aria-label="Halaman terakhir"
+            >
+              <ChevronsRight size={16} />
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Modal tambah peminjaman */}
+      {/* Modal Tambah / Edit Peminjaman */}
       <dialog ref={dialogRef} className={s.dialog}>
-        <form ref={formRef} onSubmit={handleAdd}>
-          <h2>Buat peminjaman</h2>
-          <p>Masukkan informasi peminjaman aset.</p>
+        <form
+          key={editingLoan?.id ?? "new"}
+          ref={formRef}
+          onSubmit={handleSave}
+        >
+          <h2>
+            {editingLoan ? "Ubah peminjaman" : "Buat peminjaman"}
+          </h2>
+
+          <p>
+            {editingLoan
+              ? "Ubah informasi peminjaman aset."
+              : "Masukkan informasi peminjaman aset."}
+          </p>
 
           <label>
             Nama aset
@@ -398,6 +627,7 @@ export default function DaftarPeminjamanPage() {
               placeholder="Contoh: Laptop Dell"
               required
               maxLength={60}
+              defaultValue={editingLoan?.aset ?? ""}
             />
           </label>
 
@@ -408,6 +638,7 @@ export default function DaftarPeminjamanPage() {
               placeholder="Masukkan nama peminjam"
               required
               maxLength={60}
+              defaultValue={editingLoan?.peminjam ?? ""}
             />
           </label>
 
@@ -417,6 +648,7 @@ export default function DaftarPeminjamanPage() {
               name="tanggalPinjam"
               type="date"
               required
+              defaultValue={editingLoan?.tanggalPinjam ?? ""}
             />
           </label>
 
@@ -426,11 +658,7 @@ export default function DaftarPeminjamanPage() {
               name="jatuhTempo"
               type="date"
               required
-              min={
-                (formRef.current?.elements.namedItem(
-                  "tanggalPinjam"
-                ) as HTMLInputElement | null)?.value || undefined
-              }
+              defaultValue={editingLoan?.jatuhTempo ?? ""}
             />
           </label>
 
@@ -438,16 +666,207 @@ export default function DaftarPeminjamanPage() {
             <button
               type="button"
               className={`${s.btn} ${s.ghost}`}
-              onClick={() => dialogRef.current?.close()}
+              onClick={() => {
+                dialogRef.current?.close();
+                setEditingLoan(null);
+              }}
             >
               Batal
             </button>
 
             <button type="submit" className={s.btn}>
-              Simpan peminjaman
+              {editingLoan
+                ? "Simpan perubahan"
+                : "Simpan peminjaman"}
             </button>
           </div>
         </form>
+      </dialog>
+
+      {/* Modal Konfirmasi Hapus */}
+      <dialog
+        ref={deleteDialogRef}
+        aria-labelledby="delete-loan-title"
+        style={confirmationStyle}
+      >
+        <div style={{ padding: "26px" }}>
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            marginBottom: "18px",
+          }}>
+            <div style={{
+              width: "42px",
+              height: "42px",
+              minWidth: "42px",
+              borderRadius: "12px",
+              background: "rgba(220, 65, 65, 0.13)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#e05252",
+            }}>
+              <AlertTriangle size={21} />
+            </div>
+
+            <h2 id="delete-loan-title" style={{
+              margin: 0,
+              fontSize: "19px",
+              fontWeight: 650,
+              color: "#ffffff",
+            }}>
+              Konfirmasi Hapus
+            </h2>
+          </div>
+
+          <p style={{
+            fontSize: "14px",
+            lineHeight: 1.7,
+            color: "#b8b8b8",
+            margin: "0 0 26px",
+          }}>
+            Apakah Anda yakin ingin menghapus peminjaman{" "}
+            <strong style={{ color: "#ffffff", fontWeight: 600 }}>
+              {pendingDeleteLoan?.kode}
+            </strong>
+            {" "}untuk aset{" "}
+            <strong style={{ color: "#ffffff", fontWeight: 600 }}>
+              {pendingDeleteLoan?.aset}
+            </strong>
+            ?
+          </p>
+
+          <div style={{
+            display: "flex",
+            justifyContent: "flex-end",
+            alignItems: "center",
+            gap: "10px",
+          }}>
+            <button
+              type="button"
+              onClick={cancelDelete}
+              style={{
+                padding: "10px 20px",
+                borderRadius: "9px",
+                border: "1px solid #414141",
+                background: "#242424",
+                color: "#eeeeee",
+                fontSize: "14px",
+                fontWeight: 500,
+                cursor: "pointer",
+              }}
+            >
+              Batal
+            </button>
+
+            <button
+              type="button"
+              onClick={confirmDelete}
+              style={{
+                padding: "10px 20px",
+                borderRadius: "9px",
+                border: "1px solid #d84b4b",
+                background: "#d84b4b",
+                color: "#ffffff",
+                fontSize: "14px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Ya, Hapus
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      {/* Modal Konfirmasi Simpan */}
+      <dialog
+        ref={saveDialogRef}
+        aria-labelledby="save-loan-title"
+        style={confirmationStyle}
+      >
+        <div style={{ padding: "26px" }}>
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            marginBottom: "18px",
+          }}>
+            <div style={{
+              width: "42px",
+              height: "42px",
+              minWidth: "42px",
+              borderRadius: "12px",
+              background: "rgba(220, 65, 65, 0.13)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#e05252",
+            }}>
+              <Save size={21} />
+            </div>
+
+            <h2 id="save-loan-title" style={{
+              margin: 0,
+              fontSize: "19px",
+              fontWeight: 650,
+              color: "#ffffff",
+            }}>
+              Konfirmasi Simpan
+            </h2>
+          </div>
+
+          <p style={{
+            fontSize: "14px",
+            lineHeight: 1.7,
+            color: "#b8b8b8",
+            margin: "0 0 26px",
+          }}>
+            Apakah Anda yakin ingin menyimpan perubahan?
+          </p>
+
+          <div style={{
+            display: "flex",
+            justifyContent: "flex-end",
+            alignItems: "center",
+            gap: "10px",
+          }}>
+            <button
+              type="button"
+              onClick={cancelSave}
+              style={{
+                padding: "10px 20px",
+                borderRadius: "9px",
+                border: "1px solid #414141",
+                background: "#242424",
+                color: "#eeeeee",
+                fontSize: "14px",
+                fontWeight: 500,
+                cursor: "pointer",
+              }}
+            >
+              Batal
+            </button>
+
+            <button
+              type="button"
+              onClick={confirmSave}
+              style={{
+                padding: "10px 20px",
+                borderRadius: "9px",
+                border: "1px solid #d84b4b",
+                background: "#d84b4b",
+                color: "#ffffff",
+                fontSize: "14px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Ya, Simpan
+            </button>
+          </div>
+        </div>
       </dialog>
 
       {/* Notifikasi */}
@@ -461,6 +880,7 @@ export default function DaftarPeminjamanPage() {
   );
 }
 
+// Komponen statistik
 function StatCard({
   icon,
   title,

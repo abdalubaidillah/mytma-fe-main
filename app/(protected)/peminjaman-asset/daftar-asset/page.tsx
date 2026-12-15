@@ -25,7 +25,7 @@ type PendingSaveData = {
 
 const PAGE_SIZES = [5, 10, 20, 50];
 
-export default function DaftarAssetPage() {
+export default function AssetPage() {
   const [tools, setTools] = useState<Asset[]>(buildInitialTools);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");

@@ -6,7 +6,11 @@ async function proxy(req: NextRequest, path: string[]) {
     const token = cookieStore.get("access_token")?.value;
 
     const baseUrl = (process.env.API_URL || "").replace(/\/+$/, "");
-    const targetUrl = new URL(`${baseUrl}/${path.join("/")}`);
+    const customAssetRoutes = ["kategori", "assets", "peminjaman", "pengembalian"];
+    const upstreamPath = customAssetRoutes.includes(path[0])
+        ? `api/${path.join("/")}`
+        : path.join("/");
+    const targetUrl = new URL(`${baseUrl}/${upstreamPath}`);
 
     req.nextUrl.searchParams.forEach((value, key) => {
         targetUrl.searchParams.append(key, value);

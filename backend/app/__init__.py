@@ -1,0 +1,1 @@
+"""MYTMA backend application package."""

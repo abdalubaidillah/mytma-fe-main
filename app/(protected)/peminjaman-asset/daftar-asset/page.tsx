@@ -1,5 +1,6 @@
 
 "use client";
+/* eslint-disable react-hooks/static-components */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -10,8 +11,9 @@ import {
   AlertTriangle, Save,
 } from "lucide-react";
 
-import { CATEGORIES, STATUS_LABEL, buildInitialTools } from "./data";
+import { CATEGORIES, STATUS_LABEL } from "./data";
 import type { Asset } from "./data";
+import { peminjamanApi } from "@/lib/peminjaman-api";
 import s from "./daftar-asset.module.css";
 
 type SortKey = "nama" | "kategori" | "jumlah" | "status";
@@ -26,7 +28,10 @@ type PendingSaveData = {
 const PAGE_SIZES = [5, 10, 20, 50];
 
 export default function AssetPage() {
-  const [tools, setTools] = useState<Asset[]>(buildInitialTools);
+  const [tools, setTools] = useState<Asset[]>([]);
+  const [categories, setCategories] = useState<string[]>(
+    CATEGORIES
+  );
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
@@ -43,6 +48,18 @@ export default function AssetPage() {
   const saveDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    Promise.all([
+      peminjamanApi.assets.list(),
+      peminjamanApi.categories.list(),
+    ])
+      .then(([assetData, categoryData]) => {
+        setTools(assetData);
+        setCategories(categoryData.map((item) => item.nama));
+      })
+      .catch((error) => setToast(error.message));
+  }, []);
 
   // Statistik asset
   const stats = useMemo(
@@ -142,14 +159,18 @@ export default function AssetPage() {
   };
 
   // Konfirmasi hapus asset
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!pendingDeleteAsset) return;
-
-    setTools((prev) =>
-      prev.filter((t) => t.kode !== pendingDeleteAsset.kode)
-    );
-
-    setToast("Asset berhasil dihapus");
+    try {
+      await peminjamanApi.assets.delete(pendingDeleteAsset.kode);
+      setTools((prev) =>
+        prev.filter((t) => t.kode !== pendingDeleteAsset.kode)
+      );
+      setToast("Asset berhasil dihapus");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal menghapus asset");
+      return;
+    }
     setPendingDeleteAsset(null);
     deleteDialogRef.current?.close();
   };
@@ -161,7 +182,7 @@ export default function AssetPage() {
   };
 
   // Tambah / ubah asset
-  const handleSave = (e: FormEvent<HTMLFormElement>) => {
+  const handleSave = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const data = new FormData(e.currentTarget);
@@ -188,48 +209,45 @@ export default function AssetPage() {
     }
 
     // Jika tambah asset baru, langsung simpan
-    const baru: Asset = {
-      nama,
-      kode: "AST-" + String(
-        Math.max(
-          0,
-          ...tools.map((t) => Number(t.kode.replace(/\D/g, "")))
-        ) + 1
-      ).padStart(3, "0"),
-      kategori,
-      jumlah,
-      status: "tersedia",
-    };
-
-    setTools((prev) => [baru, ...prev]);
+    try {
+      const baru = await peminjamanApi.assets.create({
+        nama,
+        kategori,
+        jumlah,
+        status: "tersedia",
+      });
+      setTools((prev) => [baru, ...prev]);
+      setToast("Asset berhasil ditambahkan");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal menambah asset");
+      return;
+    }
 
     setPage(1);
     setQuery("");
     setCategory("");
-    setToast("Asset berhasil ditambahkan");
-
     formRef.current?.reset();
     dialogRef.current?.close();
   };
 
   // Konfirmasi simpan perubahan
-  const confirmSave = () => {
+  const confirmSave = async () => {
     if (!pendingSaveData) return;
-
-    setTools((prev) =>
-      prev.map((asset) =>
-        asset.kode === pendingSaveData.kode
-          ? {
-              ...asset,
-              nama: pendingSaveData.nama,
-              kategori: pendingSaveData.kategori,
-              jumlah: pendingSaveData.jumlah,
-            }
-          : asset
-      )
-    );
-
-    setToast("Asset berhasil diubah");
+    try {
+      const updated = await peminjamanApi.assets.update(
+        pendingSaveData.kode,
+        pendingSaveData
+      );
+      setTools((prev) =>
+        prev.map((asset) =>
+          asset.kode === pendingSaveData.kode ? updated : asset
+        )
+      );
+      setToast("Asset berhasil diubah");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal mengubah asset");
+      return;
+    }
 
     setPendingSaveData(null);
     setEditingAsset(null);
@@ -332,7 +350,7 @@ export default function AssetPage() {
             }}
           >
             <option value="">Semua kategori</option>
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
@@ -525,10 +543,10 @@ export default function AssetPage() {
             Kategori
             <select
               name="kategori"
-              defaultValue={editingAsset?.kategori ?? CATEGORIES[0] ?? ""}
+              defaultValue={editingAsset?.kategori ?? categories[0] ?? ""}
               required
             >
-              {CATEGORIES.map((c) => (
+              {categories.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>

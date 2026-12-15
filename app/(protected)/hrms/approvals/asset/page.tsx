@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Search,
   Filter,
@@ -29,17 +29,32 @@ import {
   Avatar,
   AvatarFallback,
 } from "@/components/ui/avatar";
+import { peminjamanApi } from "@/lib/peminjaman-api";
 
 type ApprovalStatus = "Pending" | "Approved" | "Rejected";
 
 type ApprovalData = {
-  id: number;
+  id: string;
+  loanId: string;
+  aset: string;
+  peminjam: string;
+  tanggalPinjam: string;
+  jatuhTempo: string;
   employee_name: string;
   employee_id: string;
   asset_name: string;
   submitted_on: string;
   status: ApprovalStatus;
   reason: string;
+};
+
+type LoanApprovalItem = {
+  id: string;
+  aset: string;
+  peminjam: string;
+  tanggalPinjam: string;
+  jatuhTempo: string;
+  status: string;
 };
 
 export default function AssetApprovalPage() {
@@ -51,35 +66,40 @@ export default function AssetApprovalPage() {
   const [confirmAction, setConfirmAction] =
     useState<ApprovalStatus | null>(null);
 
-  const [data, setData] = useState<ApprovalData[]>([
-    {
-      id: 1,
-      employee_name: "Alvan",
-      employee_id: "TMA-41-1114",
-      asset_name: "Laptop Dell",
-      submitted_on: "11-12-2026",
-      status: "Pending",
-      reason: "Digunakan untuk kebutuhan pekerjaan.",
-    },
-    {
-      id: 2,
-      employee_name: "Wildan",
-      employee_id: "TMA-133-0223",
-      asset_name: "Proyektor Epson",
-      submitted_on: "10-12-2026",
-      status: "Approved",
-      reason: "Digunakan untuk presentasi pekerjaan.",
-    },
-    {
-      id: 3,
-      employee_name: "Abdal",
-      employee_id: "TMA-01-3009",
-      asset_name: "Printer Canon",
-      submitted_on: "09-12-2026",
-      status: "Rejected",
-      reason: "Digunakan untuk kebutuhan administrasi.",
-    },
-  ]);
+  const [data, setData] = useState<ApprovalData[]>([]);
+  useEffect(() => {
+    let active = true;
+
+    peminjamanApi.loans.list()
+      .then((loans: LoanApprovalItem[]) => {
+        if (!active) return;
+
+        setData(loans.map((loan) => ({
+          id: loan.id,
+          loanId: loan.id,
+          aset: loan.aset,
+          peminjam: loan.peminjam,
+          tanggalPinjam: loan.tanggalPinjam,
+          jatuhTempo: loan.jatuhTempo,
+          employee_name: loan.peminjam,
+          employee_id: "-",
+          asset_name: loan.aset,
+          submitted_on: loan.tanggalPinjam,
+          status:
+            loan.status === "dipinjam"
+              ? "Approved"
+              : loan.status === "ditolak" || loan.status === "rejected"
+              ? "Rejected"
+              : "Pending",
+          reason: "Permintaan peminjaman asset.",
+        })));
+      })
+      .catch(() => setData([]));
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredData = data.filter((item) => {
     const matchesStatus =
@@ -114,20 +134,33 @@ export default function AssetApprovalPage() {
     return "Menunggu";
   };
 
-  const handleApproval = () => {
+  const handleApproval = async () => {
     if (!selectedRequest || !confirmAction) return;
+    try {
+      await peminjamanApi.loans.update(selectedRequest.loanId, {
+        aset: selectedRequest.aset,
+        peminjam: selectedRequest.peminjam,
+        tanggalPinjam: selectedRequest.tanggalPinjam,
+        jatuhTempo: selectedRequest.jatuhTempo,
+        status: confirmAction === "Approved"
+          ? "dipinjam"
+          : "ditolak",
+      });
 
-    setData((previousData) =>
-      previousData.map((item) =>
-        item.id === selectedRequest.id
-          ? { ...item, status: confirmAction }
-          : item
-      )
-    );
+      setData((previousData) =>
+        previousData.map((item) =>
+          item.id === selectedRequest.id
+            ? { ...item, status: confirmAction }
+            : item
+        )
+      );
 
-    setSelectedRequest(null);
-    setConfirmAction(null);
-    setComment("");
+      setSelectedRequest(null);
+      setConfirmAction(null);
+      setComment("");
+    } catch (error) {
+      setComment(error instanceof Error ? error.message : "Gagal memproses persetujuan");
+    }
   };
 
   const closeDetail = () => {

@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/static-components */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -9,10 +10,11 @@ import {
   AlertTriangle, Save,
 } from "lucide-react";
 
-import { STATUS_LABEL, buildInitialLoans } from "./data";
+import { STATUS_LABEL } from "./data";
 import type { Peminjaman, Status } from "./data";
 import s from "./daftar-peminjaman.module.css";
 import { exportPeminjamanBulanan } from "@/lib/export-peminjaman";
+import { peminjamanApi } from "@/lib/peminjaman-api";
 
 type SortKey =
   | "aset"
@@ -57,7 +59,7 @@ function formatTanggal(tanggal: string) {
 }
 
 export default function DaftarPeminjamanPage() {
-  const [loans, setLoans] = useState<Peminjaman[]>(buildInitialLoans);
+  const [loans, setLoans] = useState<Peminjaman[]>([]);
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
@@ -81,6 +83,12 @@ export default function DaftarPeminjamanPage() {
   const saveDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    peminjamanApi.loans.list()
+      .then(setLoans)
+      .catch((error) => setToast(error.message));
+  }, []);
 
   // Ringkasan peminjaman
   const stats = useMemo(
@@ -204,14 +212,18 @@ export default function DaftarPeminjamanPage() {
   };
 
   // Konfirmasi hapus
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!pendingDeleteLoan) return;
-
-    setLoans((prev) =>
-      prev.filter((t) => t.id !== pendingDeleteLoan.id)
-    );
-
-    setToast("Peminjaman berhasil dihapus");
+    try {
+      await peminjamanApi.loans.delete(pendingDeleteLoan.id);
+      setLoans((prev) =>
+        prev.filter((t) => t.id !== pendingDeleteLoan.id)
+      );
+      setToast("Peminjaman berhasil dihapus");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal menghapus peminjaman");
+      return;
+    }
 
     setPendingDeleteLoan(null);
     deleteDialogRef.current?.close();
@@ -224,7 +236,7 @@ export default function DaftarPeminjamanPage() {
   };
 
   // Tambah atau edit peminjaman
-  const handleSave = (e: FormEvent<HTMLFormElement>) => {
+  const handleSave = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const d = new FormData(e.currentTarget);
@@ -260,26 +272,19 @@ export default function DaftarPeminjamanPage() {
     }
 
     // Jika tambah peminjaman baru, langsung simpan
-    setLoans((prev) => {
-      const max = Math.max(
-        0,
-        ...prev.map((t) =>
-          Number(t.kode.replace(/\D/g, ""))
-        )
-      );
-
-      const baru: Peminjaman = {
-        id: String(Date.now()),
+    try {
+      const baru = await peminjamanApi.loans.create({
         aset,
-        kode: "PJM-" + String(max + 1).padStart(3, "0"),
         peminjam,
         tanggalPinjam,
         jatuhTempo,
-        status: "menunggu",
-      };
-
-      return [baru, ...prev];
-    });
+      });
+      setLoans((prev) => [baru, ...prev]);
+      setToast("Peminjaman berhasil ditambahkan");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal menambah peminjaman");
+      return;
+    }
 
     setPage(1);
     setQuery("");
@@ -288,28 +293,26 @@ export default function DaftarPeminjamanPage() {
     dialogRef.current?.close();
     formRef.current?.reset();
 
-    setToast("Peminjaman berhasil ditambahkan");
   };
 
   // Konfirmasi simpan perubahan
-  const confirmSave = () => {
+  const confirmSave = async () => {
     if (!pendingSaveData) return;
-
-    setLoans((prev) =>
-      prev.map((loan) =>
-        loan.id === pendingSaveData.id
-          ? {
-              ...loan,
-              aset: pendingSaveData.aset,
-              peminjam: pendingSaveData.peminjam,
-              tanggalPinjam: pendingSaveData.tanggalPinjam,
-              jatuhTempo: pendingSaveData.jatuhTempo,
-            }
-          : loan
-      )
-    );
-
-    setToast("Peminjaman berhasil diubah");
+    try {
+      const updated = await peminjamanApi.loans.update(
+        pendingSaveData.id,
+        pendingSaveData
+      );
+      setLoans((prev) =>
+        prev.map((loan) =>
+          loan.id === pendingSaveData.id ? updated : loan
+        )
+      );
+      setToast("Peminjaman berhasil diubah");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal mengubah peminjaman");
+      return;
+    }
 
     setPendingSaveData(null);
     setEditingLoan(null);
@@ -385,6 +388,7 @@ export default function DaftarPeminjamanPage() {
     "jatuh tempo": s.jatuhTempo,
     dipinjam: s.dipinjam,
     menunggu: s.menunggu,
+    ditolak: s.ditolak,
   };
 
   const showingFrom = filtered.length ? start + 1 : 0;

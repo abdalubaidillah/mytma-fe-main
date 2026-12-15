@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable react-hooks/static-components */
 
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -9,11 +10,11 @@ import {
 } from "lucide-react";
 
 import {
-  INITIAL_RETURNS,
   RETURN_STATUS_LABEL,
 } from "./data";
+import { peminjamanApi } from "@/lib/peminjaman-api";
 
-import type { Pengembalian, ReturnStatus } from "./data";
+import type { Pengembalian } from "./data";
 import s from "./daftar-pengembalian.module.css";
 
 type SortKey = "namaPeminjam" | "namaAsset" | "tanggalKembali" | "status";
@@ -31,7 +32,7 @@ function formatDate(date: string) {
 }
 
 export default function PengembalianPage() {
-  const [returns, setReturns] = useState<Pengembalian[]>(INITIAL_RETURNS);
+  const [returns, setReturns] = useState<Pengembalian[]>([]);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -40,6 +41,12 @@ export default function PengembalianPage() {
   const [selected, setSelected] = useState<Pengembalian | null>(null);
   const [dialogType, setDialogType] = useState<"detail" | "proses" | null>(null);
   const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    peminjamanApi.returns.list()
+      .then(setReturns)
+      .catch((error) => setToast(error.message));
+  }, []);
 
   const stats = useMemo(() => ({
     total: returns.length,
@@ -102,24 +109,20 @@ export default function PengembalianPage() {
     setDialogType(null);
   };
 
-  const processReturn = () => {
+  const processReturn = async () => {
     if (!selected) return;
-
-    // TODO backend: PUT /api/pengembalian/:id
-    setReturns((prev) =>
-      prev.map((item) =>
-        item.id === selected.id
-          ? {
-              ...item,
-              status: "dikembalikan" as ReturnStatus,
-              tanggalAktual: new Date().toISOString().slice(0, 10),
-            }
-          : item
-      )
-    );
+    try {
+      const updated = await peminjamanApi.returns.process(selected.id);
+      setReturns((prev) =>
+        prev.map((item) => item.id === selected.id ? updated : item)
+      );
+      setToast("Pengembalian berhasil diproses");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal memproses pengembalian");
+      return;
+    }
 
     closeDialog();
-    setToast("Pengembalian berhasil diproses");
   };
 
   const sortIcon = (key: SortKey) => {

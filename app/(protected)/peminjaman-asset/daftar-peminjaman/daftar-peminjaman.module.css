@@ -321,6 +321,11 @@
   color: var(--ok);
 }
 
+.ditolak {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 /* ===== IKON AKSI ===== */
 .actions {
   display: flex;

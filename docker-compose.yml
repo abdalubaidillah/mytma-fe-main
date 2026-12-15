@@ -1,4 +1,45 @@
 services:
+    tema-mysql:
+        image: mysql:8.4
+        container_name: tema-mysql
+        environment:
+            MYSQL_DATABASE: tema
+            MYSQL_USER: tema
+            MYSQL_PASSWORD: tema-password
+            MYSQL_ROOT_PASSWORD: tema-root-password
+        ports:
+            - "3306:3306"
+        volumes:
+            - mysql_data:/var/lib/mysql
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ptema-root-password"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    tema-backend:
+        build:
+            context: ./backend
+            dockerfile: Dockerfile
+        container_name: tema-backend
+        ports:
+            - "8000:8000"
+        environment:
+            DATABASE_URL: mysql+pymysql://tema:tema-password@tema-mysql:3306/tema
+            ERP_UPSTREAM_URL: ${ERP_UPSTREAM_URL:-https://erp.tma.web.id}
+            UPSTREAM_TIMEOUT: ${UPSTREAM_TIMEOUT:-30}
+            API_CLIENT_ID: ${API_CLIENT_ID:-}
+            API_CLIENT_SECRET: ${API_CLIENT_SECRET:-}
+            CORS_ORIGINS: http://localhost:3000
+            APP_ENV: production
+            SECRET_KEY: replace-with-a-long-random-secret
+            ADMIN_EMAIL: admin@example.com
+            ADMIN_PASSWORD: ChangeMe123
+        depends_on:
+            tema-mysql:
+                condition: service_healthy
+        restart: unless-stopped
+
     tema-nextjs-dev:
         container_name: tema-nextjs-dev
         build:
@@ -9,10 +50,18 @@ services:
         volumes:
             - .:/app
             - bun_cache:/root/.bun
+            - next_node_modules:/app/node_modules
+            - next_cache:/app/.next
         environment:
             NODE_ENV: development
-        command: sh -c "bun run dev"
+            API_URL: http://tema-backend:8000
+            NEXT_PUBLIC_API_URL: http://localhost:8000
+        depends_on:
+            - tema-backend
 
 volumes:
     bun_cache:
+    mysql_data:
+    next_node_modules:
+    next_cache:
         

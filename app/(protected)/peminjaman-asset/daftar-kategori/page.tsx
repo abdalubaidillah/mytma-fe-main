@@ -1,5 +1,6 @@
 
 "use client";
+/* eslint-disable react-hooks/static-components */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -11,9 +12,9 @@ import {
 } from "lucide-react";
 
 import {
-  buildInitialCategories,
   type Category,
 } from "./data";
+import { peminjamanApi } from "@/lib/peminjaman-api";
 
 import s from "./daftar-kategori.module.css";
 
@@ -28,7 +29,7 @@ const PAGE_SIZES = [5, 10, 20, 50];
 
 export default function DaftarKategoriPage() {
   const [categories, setCategories] = useState<Category[]>(
-    buildInitialCategories
+    []
   );
 
   const [query, setQuery] = useState("");
@@ -46,6 +47,12 @@ export default function DaftarKategoriPage() {
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const saveDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    peminjamanApi.categories.list()
+      .then(setCategories)
+      .catch((error) => setToast(error.message));
+  }, []);
 
   // Menghitung statistik kategori
   const stats = useMemo(
@@ -106,7 +113,7 @@ export default function DaftarKategoriPage() {
   };
 
   // Tambah / ubah kategori
-  const handleSave = (e: FormEvent<HTMLFormElement>) => {
+  const handleSave = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const form = e.currentTarget;
@@ -125,40 +132,39 @@ export default function DaftarKategoriPage() {
     }
 
     // Jika menambahkan kategori baru, langsung simpan
-    const baru: Category = {
-      id: Math.max(0, ...categories.map((c) => c.id)) + 1,
-      nama,
-      deskripsi,
-      jumlahAsset: 0,
-    };
-
-    setCategories((prev) => [baru, ...prev]);
+    try {
+      const baru = await peminjamanApi.categories.create({ nama, deskripsi });
+      setCategories((prev) => [baru, ...prev]);
+      setToast("Kategori berhasil ditambahkan");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal menambah kategori");
+      return;
+    }
 
     setPage(1);
     setQuery("");
-    setToast("Kategori berhasil ditambahkan");
-
     form.reset();
     dialogRef.current?.close();
   };
 
   // Konfirmasi menyimpan perubahan kategori
-  const confirmSave = () => {
+  const confirmSave = async () => {
     if (!editingCategory || !pendingSaveData) return;
-
-    setCategories((prev) =>
-      prev.map((category) =>
-        category.id === editingCategory.id
-          ? {
-              ...category,
-              nama: pendingSaveData.nama,
-              deskripsi: pendingSaveData.deskripsi,
-            }
-          : category
-      )
-    );
-
-    setToast("Kategori berhasil diubah");
+    try {
+      const updated = await peminjamanApi.categories.update(
+        editingCategory.id,
+        pendingSaveData
+      );
+      setCategories((prev) =>
+        prev.map((category) =>
+          category.id === editingCategory.id ? updated : category
+        )
+      );
+      setToast("Kategori berhasil diubah");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal mengubah kategori");
+      return;
+    }
 
     setPendingSaveData(null);
     setEditingCategory(null);
@@ -203,14 +209,18 @@ export default function DaftarKategoriPage() {
   };
 
   // Konfirmasi hapus kategori
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!pendingDeleteCategory) return;
-
-    setCategories((prev) =>
-      prev.filter((c) => c.id !== pendingDeleteCategory.id)
-    );
-
-    setToast("Kategori berhasil dihapus");
+    try {
+      await peminjamanApi.categories.delete(pendingDeleteCategory.id);
+      setCategories((prev) =>
+        prev.filter((c) => c.id !== pendingDeleteCategory.id)
+      );
+      setToast("Kategori berhasil dihapus");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal menghapus kategori");
+      return;
+    }
     setPendingDeleteCategory(null);
     deleteDialogRef.current?.close();
   };

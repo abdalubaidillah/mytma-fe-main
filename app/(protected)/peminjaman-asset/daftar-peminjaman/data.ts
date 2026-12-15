@@ -1,6 +1,6 @@
 // DATA DUMMY. Ganti dengan response API nanti.
 
-export type Status = "jatuh tempo" | "dipinjam" | "menunggu";
+export type Status = "jatuh tempo" | "dipinjam" | "menunggu" | "ditolak";
 
 export interface Peminjaman {
   id: string;
@@ -16,6 +16,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   "jatuh tempo": "Jatuh tempo",
   dipinjam: "Dipinjam",
   menunggu: "Menunggu",
+  ditolak: "Ditolak",
 };
 
 const seed: Peminjaman[] = [

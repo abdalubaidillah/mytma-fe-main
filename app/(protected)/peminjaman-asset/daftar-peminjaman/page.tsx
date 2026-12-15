@@ -1,10 +1,9 @@
-
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
-  Package, Clock, Users, Search, Plus, Eye, Pencil, Trash2,
+  Package, Clock, Users, Search, Plus, Eye, Pencil, Trash2, Download,
   ChevronsUpDown, ChevronUp, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
   AlertTriangle, Save,
@@ -13,6 +12,7 @@ import {
 import { STATUS_LABEL, buildInitialLoans } from "./data";
 import type { Peminjaman, Status } from "./data";
 import s from "./daftar-peminjaman.module.css";
+import { exportPeminjamanBulanan } from "@/lib/export-peminjaman";
 
 type SortKey =
   | "aset"
@@ -325,6 +325,17 @@ export default function DaftarPeminjamanPage() {
     setPendingSaveData(null);
   };
 
+  // Export laporan peminjaman bulan berjalan ke Excel
+  const handleExport = async () => {
+    const total = await exportPeminjamanBulanan(loans);
+
+    setToast(
+      total === 0
+        ? "Tidak ada data peminjaman di bulan ini"
+        : "Laporan bulan ini berhasil diexport"
+    );
+  };
+
   // Membuka form tambah
   const openAddDialog = () => {
     setEditingLoan(null);
@@ -440,14 +451,25 @@ export default function DaftarPeminjamanPage() {
           </select>
         </label>
 
-        <button
-          className={s.btn}
-          type="button"
-          onClick={openAddDialog}
-        >
-          <Plus size={16} />
-          Buat peminjaman
-        </button>
+        <div className={s.toolbarActions}>
+          <button
+            className={`${s.btn} ${s.ghost}`}
+            type="button"
+            onClick={handleExport}
+          >
+            <Download size={16} />
+            Export Excel
+          </button>
+
+          <button
+            className={s.btn}
+            type="button"
+            onClick={openAddDialog}
+          >
+            <Plus size={16} />
+            Buat peminjaman
+          </button>
+        </div>
       </div>
 
       {/* Tabel */}

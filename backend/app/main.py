@@ -1,17 +1,28 @@
 import json
 import logging
 import time
+import uuid
 from contextlib import asynccontextmanager
-from typing import Any
+from datetime import date
+from typing import Any, Literal
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel
 
 from app.config import settings
-from app.db import Base, engine
-from app.model import Asset, AssetCategory, AssetReturn, AuditLog, Loan
-from app.db import SessionLocal
+from app.db import Base, SessionLocal, engine
+from app.model import (
+    Asset,
+    AssetCategory,
+    AssetReturn,
+    AuditLog,
+    Loan,
+    Pemeliharaan,
+    HasilPengecekan,
+)
 from app.schema import (
     AssetCreate,
     AssetUpdate,
@@ -25,6 +36,33 @@ from app.schema import (
 
 
 logger = logging.getLogger(__name__)
+
+
+class PemeliharaanUpdate(BaseModel):
+    status: Literal["pengecekan", "perbaikan", "selesai", "rusak"]
+    catatan: str | None = None
+
+
+class PengecekanCreate(BaseModel):
+    kondisi: Literal["baik", "rusak_ringan", "rusak_berat"]
+    catatan: str = ""
+    pengecek: str
+
+
+def ensure_return(db, loan: Loan) -> None:
+    """Buat data pengembalian untuk peminjaman yang sedang dipinjam, jika belum ada."""
+    if db.query(AssetReturn).filter(AssetReturn.kode == loan.kode).first():
+        return
+    db.add(AssetReturn(
+        kode=loan.kode,
+        nama_peminjam=loan.peminjam,
+        nama_asset=loan.aset,
+        jumlah=1,  # tabel Loan belum punya kolom jumlah
+        tanggal_pinjam=loan.tanggal_pinjam,
+        tanggal_kembali=loan.jatuh_tempo,
+        tanggal_aktual="-",
+        status="menunggu",
+    ))
 
 
 @asynccontextmanager
@@ -69,6 +107,14 @@ async def lifespan(_: FastAPI):
                         tanggal_aktual="-",
                         status="menunggu",
                     ))
+                db.flush()
+                # Peminjaman lama yang masih dipinjam ikut muncul di Pengembalian
+                for loan in db.query(Loan).filter(Loan.status == "dipinjam").all():
+                    ensure_return(db, loan)
+                # Perbaiki status asset lama agar sesuai dengan frontend
+                db.query(Asset).filter(Asset.status == "maintenance").update(
+                    {Asset.status: "perawatan"}
+                )
                 db.commit()
             break
         except Exception:
@@ -83,6 +129,60 @@ app = FastAPI(
     version=settings.app_version,
     lifespan=lifespan,
 )
+
+# Untuk percobaan lokal. Saat pindah ke server, ganti dengan domain frontend sebenarnya.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def asset_to_dict(asset: Asset) -> dict[str, Any]:
+    return {
+        "nama": asset.nama,
+        "kode": asset.kode,
+        "kategori": asset.kategori,
+        "jumlah": asset.jumlah,
+        "status": asset.status,
+    }
+
+
+def return_to_dict(item: AssetReturn) -> dict[str, Any]:
+    return {
+        "id": item.id,
+        "kode": item.kode,
+        "namaPeminjam": item.nama_peminjam,
+        "namaAsset": item.nama_asset,
+        "jumlah": item.jumlah,
+        "tanggalPinjam": item.tanggal_pinjam,
+        "tanggalKembali": item.tanggal_kembali,
+        "tanggalAktual": item.tanggal_aktual,
+        "status": item.status,
+    }
+
+
+def maintenance_to_dict(item: Pemeliharaan) -> dict[str, Any]:
+    return {
+        "id": item.id,
+        "kode": item.kode,
+        "namaAsset": item.nama_asset,
+        "jumlah": item.jumlah,
+        "status": item.status,
+        "catatan": item.catatan,
+        "tanggalMasuk": item.tanggal_masuk,
+    }
+
+
+def next_code(codes: list[str], prefix: str, width: int = 3) -> str:
+    """Buat kode berikutnya dari daftar kode yang ada, misalnya AST-001 -> AST-002."""
+    max_code = 0
+    for code in codes:
+        digits = "".join(ch for ch in code if ch.isdigit())
+        if digits:
+            max_code = max(max_code, int(digits))
+    return f"{prefix}-{max_code + 1:0{width}d}"
 
 
 async def upstream_request(
@@ -188,6 +288,8 @@ async def verify_mfa(payload: MfaVerifyRequest) -> Response:
     )
 
 
+# ---------------------------------------------------------------- Kategori
+
 @app.get("/api/kategori")
 async def list_categories():
     with SessionLocal() as db:
@@ -266,33 +368,33 @@ async def delete_category(category_id: int):
         return Response(status_code=204)
 
 
+# ------------------------------------------------------------------- Asset
+
 @app.get("/api/assets")
 async def list_assets():
     with SessionLocal() as db:
         assets = db.query(Asset).order_by(Asset.id.desc()).all()
-        return [
-            {
-                "nama": asset.nama,
-                "kode": asset.kode,
-                "kategori": asset.kategori,
-                "jumlah": asset.jumlah,
-                "status": asset.status,
-            }
-            for asset in assets
-        ]
+        return [asset_to_dict(asset) for asset in assets]
+
+
+@app.get("/api/assets/{kode}")
+async def get_asset(kode: str):
+    """Dipakai saat barcode/QR di-scan: ambil data satu asset berdasarkan kode."""
+    kode = kode.strip().upper()
+    with SessionLocal() as db:
+        asset = db.query(Asset).filter(Asset.kode == kode).first()
+        if not asset:
+            raise HTTPException(status_code=404, detail="Asset tidak ditemukan")
+        return asset_to_dict(asset)
 
 
 @app.post("/api/assets", status_code=201)
 async def create_asset(payload: AssetCreate):
     with SessionLocal() as db:
-        max_code = 0
-        for asset in db.query(Asset).all():
-            digits = "".join(character for character in asset.kode if character.isdigit())
-            if digits:
-                max_code = max(max_code, int(digits))
+        codes = [row[0] for row in db.query(Asset.kode).all()]
         asset = Asset(
             nama=payload.nama,
-            kode=f"AST-{max_code + 1:03d}",
+            kode=next_code(codes, "AST"),
             kategori=payload.kategori,
             jumlah=payload.jumlah,
             status=payload.status,
@@ -300,13 +402,7 @@ async def create_asset(payload: AssetCreate):
         db.add(asset)
         db.commit()
         db.refresh(asset)
-        return {
-            "nama": asset.nama,
-            "kode": asset.kode,
-            "kategori": asset.kategori,
-            "jumlah": asset.jumlah,
-            "status": asset.status,
-        }
+        return asset_to_dict(asset)
 
 
 @app.patch("/api/assets/{kode}")
@@ -322,13 +418,7 @@ async def update_asset(kode: str, payload: AssetUpdate):
             asset.status = payload.status
         db.commit()
         db.refresh(asset)
-        return {
-            "nama": asset.nama,
-            "kode": asset.kode,
-            "kategori": asset.kategori,
-            "jumlah": asset.jumlah,
-            "status": asset.status,
-        }
+        return asset_to_dict(asset)
 
 
 @app.delete("/api/assets/{kode}", status_code=204)
@@ -341,6 +431,8 @@ async def delete_asset(kode: str):
         db.commit()
         return Response(status_code=204)
 
+
+# -------------------------------------------------------------- Peminjaman
 
 @app.get("/api/peminjaman")
 async def list_loans():
@@ -368,15 +460,11 @@ async def create_loan(payload: LoanCreate):
             detail="Tanggal jatuh tempo tidak boleh sebelum tanggal pinjam",
         )
     with SessionLocal() as db:
-        max_code = 0
-        for loan in db.query(Loan).all():
-            digits = "".join(character for character in loan.kode if character.isdigit())
-            if digits:
-                max_code = max(max_code, int(digits))
+        codes = [row[0] for row in db.query(Loan.kode).all()]
         loan = Loan(
-            id=str(__import__("uuid").uuid4()),
+            id=str(uuid.uuid4()),
             aset=payload.aset,
-            kode=f"PJM-{max_code + 1:03d}",
+            kode=next_code(codes, "PJM"),
             peminjam=payload.peminjam,
             tanggal_pinjam=payload.tanggalPinjam,
             jatuh_tempo=payload.jatuhTempo,
@@ -408,6 +496,8 @@ async def update_loan(loan_id: str, payload: LoanUpdate):
         loan.jatuh_tempo = payload.jatuhTempo
         if payload.status:
             loan.status = payload.status
+        if loan.status == "dipinjam":
+            ensure_return(db, loan)
         db.commit()
         db.refresh(loan)
         return {
@@ -432,24 +522,13 @@ async def delete_loan(loan_id: str):
         return Response(status_code=204)
 
 
+# ------------------------------------------------------------ Pengembalian
+
 @app.get("/api/pengembalian")
 async def list_returns():
     with SessionLocal() as db:
         items = db.query(AssetReturn).order_by(AssetReturn.id.desc()).all()
-        return [
-            {
-                "id": item.id,
-                "kode": item.kode,
-                "namaPeminjam": item.nama_peminjam,
-                "namaAsset": item.nama_asset,
-                "jumlah": item.jumlah,
-                "tanggalPinjam": item.tanggal_pinjam,
-                "tanggalKembali": item.tanggal_kembali,
-                "tanggalAktual": item.tanggal_aktual,
-                "status": item.status,
-            }
-            for item in items
-        ]
+        return [return_to_dict(item) for item in items]
 
 
 @app.post("/api/pengembalian/{return_id}/proses")
@@ -458,22 +537,111 @@ async def process_return(return_id: int):
         item = db.get(AssetReturn, return_id)
         if not item:
             raise HTTPException(status_code=404, detail="Pengembalian tidak ditemukan")
-        item.status = "dikembalikan"
-        item.tanggal_aktual = __import__("datetime").date.today().isoformat()
+        if item.status in ("maintenance", "dikembalikan"):
+            raise HTTPException(status_code=409, detail="Pengembalian sudah diproses")
+
+        item.status = "maintenance"
+        item.tanggal_aktual = date.today().isoformat()
+        db.query(Asset).filter(Asset.nama == item.nama_asset).update(
+            {Asset.status: "perawatan"}
+        )
+        db.query(Loan).filter(Loan.kode == item.kode).update(
+            {Loan.status: "dikembalikan"}
+        )
+        # Barang yang kembali langsung masuk pemeliharaan untuk dicek
+        db.add(Pemeliharaan(
+            pengembalian_id=item.id,
+            kode=item.kode,
+            nama_asset=item.nama_asset,
+            jumlah=item.jumlah,
+            tanggal_masuk=item.tanggal_aktual,
+        ))
         db.commit()
         db.refresh(item)
-        return {
-            "id": item.id,
-            "kode": item.kode,
-            "namaPeminjam": item.nama_peminjam,
-            "namaAsset": item.nama_asset,
-            "jumlah": item.jumlah,
-            "tanggalPinjam": item.tanggal_pinjam,
-            "tanggalKembali": item.tanggal_kembali,
-            "tanggalAktual": item.tanggal_aktual,
-            "status": item.status,
-        }
+        return return_to_dict(item)
 
+
+@app.post("/api/pengembalian/{return_id}/selesai")
+async def complete_return(return_id: int, payload: PengecekanCreate):
+    pengecek = payload.pengecek.strip()
+    catatan = payload.catatan.strip()
+    if not pengecek:
+        raise HTTPException(status_code=422, detail="Nama pengecek wajib diisi")
+    if payload.kondisi != "baik" and not catatan:
+        raise HTTPException(status_code=422, detail="Catatan wajib diisi jika rusak")
+
+    with SessionLocal() as db:
+        item = db.get(AssetReturn, return_id)
+        if not item:
+            raise HTTPException(status_code=404, detail="Pengembalian tidak ditemukan")
+        if item.status != "maintenance":
+            raise HTTPException(status_code=409, detail="Status bukan maintenance")
+
+        item.status = "dikembalikan"
+        db.add(HasilPengecekan(
+            pengembalian_id=item.id,
+            kondisi=payload.kondisi,
+            catatan=catatan,
+            pengecek=pengecek,
+            tanggal_cek=date.today().isoformat(),
+        ))
+        db.query(Pemeliharaan).filter(Pemeliharaan.pengembalian_id == item.id).update({
+            Pemeliharaan.status: "selesai" if payload.kondisi == "baik" else "rusak",
+            Pemeliharaan.catatan: catatan,
+        })
+        db.flush()
+
+        belum_selesai = db.query(Pemeliharaan).filter(
+            Pemeliharaan.nama_asset == item.nama_asset,
+            Pemeliharaan.status != "selesai",
+        ).first()
+        if payload.kondisi == "baik" and not belum_selesai:
+            db.query(Asset).filter(Asset.nama == item.nama_asset).update(
+                {Asset.status: "tersedia"}
+            )
+        db.commit()
+        db.refresh(item)
+        return return_to_dict(item)
+
+
+# ------------------------------------------------------------ Pemeliharaan
+
+@app.get("/api/pemeliharaan")
+async def list_maintenance():
+    with SessionLocal() as db:
+        items = db.query(Pemeliharaan).order_by(Pemeliharaan.id.desc()).all()
+        return [maintenance_to_dict(item) for item in items]
+
+
+@app.patch("/api/pemeliharaan/{item_id}")
+async def update_maintenance(item_id: int, payload: PemeliharaanUpdate):
+    with SessionLocal() as db:
+        item = db.get(Pemeliharaan, item_id)
+        if not item:
+            raise HTTPException(status_code=404, detail="Data tidak ditemukan")
+        item.status = payload.status
+        item.catatan = payload.catatan
+        if item.status == "selesai":
+            db.flush()
+            db.query(AssetReturn).filter(
+                AssetReturn.id == item.pengembalian_id
+            ).update({AssetReturn.status: "dikembalikan"})
+
+            belum_selesai = db.query(Pemeliharaan).filter(
+                Pemeliharaan.nama_asset == item.nama_asset,
+                Pemeliharaan.status != "selesai",
+            ).first()
+            if not belum_selesai:
+                db.query(Asset).filter(Asset.nama == item.nama_asset).update(
+                    {Asset.status: "tersedia"}
+                )
+        db.commit()
+        db.refresh(item)
+        return maintenance_to_dict(item)
+
+
+# ------------------------------------------------------------------- Proxy
+# Harus tetap paling bawah: menangkap semua path yang tidak cocok dengan route di atas.
 
 @app.api_route(
     "/{path:path}",

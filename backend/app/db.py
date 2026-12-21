@@ -22,3 +22,11 @@ SessionLocal = sessionmaker(
 class Base(DeclarativeBase):
     pass
 
+
+def get_db():
+    """Dependency FastAPI: buka session, tutup otomatis setelah request selesai."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

@@ -8,7 +8,7 @@ services:
             MYSQL_PASSWORD: tema-password
             MYSQL_ROOT_PASSWORD: tema-root-password
         ports:
-            - "3306:3306"
+            - "3307:3306"
         volumes:
             - mysql_data:/var/lib/mysql
         healthcheck:

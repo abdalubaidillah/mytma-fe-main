@@ -1,14 +1,15 @@
-
 "use client";
 /* eslint-disable react-hooks/static-components */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import Link from "next/link";
+import { QRCodeSVG } from "qrcode.react";
 import {
   Box, Clock, Users, Search, Plus, Eye, Pencil, Trash2,
   ChevronsUpDown, ChevronUp, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
-  AlertTriangle, Save,
+  AlertTriangle, Save, ScanLine, Download,
 } from "lucide-react";
 
 import { CATEGORIES, STATUS_LABEL } from "./data";
@@ -42,10 +43,13 @@ export default function AssetPage() {
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
   const [pendingDeleteAsset, setPendingDeleteAsset] = useState<Asset | null>(null);
   const [pendingSaveData, setPendingSaveData] = useState<PendingSaveData | null>(null);
+  const [detailAsset, setDetailAsset] = useState<Asset | null>(null);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const saveDialogRef = useRef<HTMLDialogElement>(null);
+  const detailDialogRef = useRef<HTMLDialogElement>(null);
+  const qrWrapRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -132,12 +136,51 @@ export default function AssetPage() {
     );
   };
 
-  // Melihat detail asset
+  // Melihat detail asset beserta barcode
   const handleDetail = (kode: string) => {
     const asset = tools.find((t) => t.kode === kode);
     if (!asset) return;
 
-    setToast(`Detail: ${asset.nama}`);
+    setDetailAsset(asset);
+    detailDialogRef.current?.showModal();
+  };
+
+  // Mengunduh barcode sebagai gambar PNG
+  const downloadBarcode = () => {
+    const svgEl = qrWrapRef.current?.querySelector("svg");
+    if (!svgEl || !detailAsset) return;
+
+    const xml = new XMLSerializer().serializeToString(svgEl);
+    const img = new Image();
+
+    img.onload = () => {
+      const qr = 400;
+      const pad = 40;
+      const canvas = document.createElement("canvas");
+      canvas.width = qr + pad * 2;
+      canvas.height = qr + pad * 2 + 90;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, pad, pad, qr, qr);
+
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "center";
+      ctx.font = "bold 28px sans-serif";
+      ctx.fillText(detailAsset.nama, canvas.width / 2, qr + pad + 40, qr + pad);
+      ctx.font = "24px sans-serif";
+      ctx.fillText(detailAsset.kode, canvas.width / 2, qr + pad + 76);
+
+      const link = document.createElement("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = `barcode-${detailAsset.kode}.png`;
+      link.click();
+    };
+
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
   };
 
   // Membuka form edit asset
@@ -356,6 +399,11 @@ export default function AssetPage() {
           </select>
         </label>
 
+        <Link href="/peminjaman-asset/scan" className={`${s.btn} ${s.ghost}`}>
+          <ScanLine size={16} />
+          Scan
+        </Link>
+
         <button
           className={s.btn}
           type="button"
@@ -414,7 +462,7 @@ export default function AssetPage() {
                         type="button"
                         className={s.iconBtn}
                         aria-label={`Lihat ${t.nama}`}
-                        title="Lihat detail"
+                        title="Lihat detail & barcode"
                         onClick={() => handleDetail(t.kode)}
                       >
                         <Eye size={18} />
@@ -580,6 +628,110 @@ export default function AssetPage() {
             </button>
           </div>
         </form>
+      </dialog>
+
+      {/* Modal Detail Asset + Barcode */}
+      <dialog
+        ref={detailDialogRef}
+        aria-labelledby="detail-asset-title"
+        style={{
+          width: "min(400px, calc(100% - 32px))",
+          padding: 0,
+          border: "1px solid #353535",
+          borderRadius: "16px",
+          background: "#181818",
+          color: "#ffffff",
+          margin: "auto",
+          boxShadow: "0 20px 60px rgba(0,0,0,0.45)",
+        }}
+      >
+        <div style={{ padding: "26px" }}>
+          <h2
+            id="detail-asset-title"
+            style={{ margin: "0 0 18px", fontSize: "19px", fontWeight: 650 }}
+          >
+            Detail Asset
+          </h2>
+
+          {detailAsset && (
+            <dl
+              style={{
+                display: "grid",
+                gridTemplateColumns: "90px 1fr",
+                gap: "10px 12px",
+                margin: "0 0 22px",
+                fontSize: "14px",
+              }}
+            >
+              <dt style={{ color: "#b8b8b8" }}>Nama</dt>
+              <dd style={{ margin: 0, fontWeight: 600 }}>{detailAsset.nama}</dd>
+              <dt style={{ color: "#b8b8b8" }}>Kode</dt>
+              <dd style={{ margin: 0 }}>{detailAsset.kode}</dd>
+              <dt style={{ color: "#b8b8b8" }}>Kategori</dt>
+              <dd style={{ margin: 0 }}>{detailAsset.kategori}</dd>
+              <dt style={{ color: "#b8b8b8" }}>Jumlah</dt>
+              <dd style={{ margin: 0 }}>{detailAsset.jumlah} unit</dd>
+              <dt style={{ color: "#b8b8b8" }}>Status</dt>
+              <dd style={{ margin: 0 }}>{STATUS_LABEL[detailAsset.status]}</dd>
+            </dl>
+          )}
+
+          <div style={{ textAlign: "center", marginBottom: "22px" }}>
+            <div
+              ref={qrWrapRef}
+              style={{
+                background: "#fff",
+                padding: "14px",
+                borderRadius: "12px",
+                display: "inline-block",
+              }}
+            >
+              {detailAsset && <QRCodeSVG value={detailAsset.kode} size={180} />}
+            </div>
+            <p style={{ margin: "10px 0 0", color: "#b8b8b8", fontSize: "13px" }}>
+              Scan barcode ini untuk menampilkan data asset
+            </p>
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+            <button
+              type="button"
+              onClick={() => detailDialogRef.current?.close()}
+              style={{
+                padding: "10px 20px",
+                borderRadius: "9px",
+                border: "1px solid #414141",
+                background: "#242424",
+                color: "#eeeeee",
+                fontSize: "14px",
+                cursor: "pointer",
+              }}
+            >
+              Tutup
+            </button>
+
+            <button
+              type="button"
+              onClick={downloadBarcode}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "10px 20px",
+                borderRadius: "9px",
+                border: "1px solid #d84b4b",
+                background: "#d84b4b",
+                color: "#ffffff",
+                fontSize: "14px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              <Download size={16} />
+              Unduh barcode
+            </button>
+          </div>
+        </div>
       </dialog>
 
       {/* Modal Konfirmasi Hapus */}

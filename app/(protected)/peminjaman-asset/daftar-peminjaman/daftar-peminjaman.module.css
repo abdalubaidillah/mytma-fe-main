@@ -15,6 +15,8 @@
   --warn: #a16207;
   --use-bg: #ede9fe;
   --use: #5b3fa8;
+  --bad-bg: #fee2e2;
+  --bad: #b91c1c;
 
   display: flex;
   flex-direction: column;
@@ -51,6 +53,8 @@
   --warn: #fcd34d;
   --use-bg: #302650;
   --use: #c4b5fd;
+  --bad-bg: #4a1d1d;
+  --bad: #fca5a5;
 
   background: #000000;
   color: #ffffff;
@@ -322,8 +326,8 @@
 }
 
 .ditolak {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--bad-bg);
+  color: var(--bad);
 }
 
 /* ===== IKON AKSI ===== */
@@ -437,7 +441,7 @@
   cursor: default;
 }
 
-/* ===== MODAL ===== */
+/* ===== MODAL TAMBAH / EDIT ===== */
 .dialog {
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -497,6 +501,152 @@
   margin-top: 4px;
 }
 
+/* ===== MODAL DETAIL PEMINJAMAN ===== */
+.detailDialog {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0;
+  width: min(520px, calc(100% - 32px));
+  max-width: 520px;
+  margin: auto;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  font-size: 14px;
+}
+
+.detailDialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.detailHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.detailHead h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.closeBtn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.closeBtn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 24px;
+}
+
+.detailLabel {
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.detailValue {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.detailFoot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 24px;
+  border-top: 1px solid var(--line);
+}
+
+/* ===== MODAL KONFIRMASI (HAPUS / SIMPAN) ===== */
+.confirmDialog {
+  width: min(420px, calc(100% - 32px));
+  max-width: 420px;
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.confirmDialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.confirmBody {
+  padding: 26px;
+}
+
+.confirmHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.confirmIcon {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.confirmTitle {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.confirmText {
+  margin: 0 0 26px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.confirmText strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+
+.confirmActions .btn {
+  padding: 0 20px;
+}
+
 /* ===== NOTIFIKASI ===== */
 .toast {
   position: fixed;
@@ -539,6 +689,13 @@
   .foot,
   .footRight {
     justify-content: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .detailGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
   }
 }
 

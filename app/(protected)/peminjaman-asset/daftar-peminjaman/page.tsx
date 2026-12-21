@@ -7,7 +7,7 @@ import {
   Package, Clock, Users, Search, Plus, Eye, Pencil, Trash2, Download,
   ChevronsUpDown, ChevronUp, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
-  AlertTriangle, Save,
+  AlertTriangle, Save, X,
 } from "lucide-react";
 
 import { STATUS_LABEL } from "./data";
@@ -32,18 +32,6 @@ type PendingSaveData = {
 };
 
 const PAGE_SIZES = [5, 10, 20, 50];
-
-const confirmationStyle = {
-  width: "min(420px, calc(100% - 32px))",
-  maxWidth: "420px",
-  padding: 0,
-  border: "1px solid #353535",
-  borderRadius: "16px",
-  background: "#181818",
-  color: "#ffffff",
-  margin: "auto",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.45)",
-} as const;
 
 function formatTanggal(tanggal: string) {
   if (!tanggal) return "-";
@@ -73,12 +61,14 @@ export default function DaftarPeminjamanPage() {
   const [toast, setToast] = useState("");
 
   const [editingLoan, setEditingLoan] = useState<Peminjaman | null>(null);
+  const [detailLoan, setDetailLoan] = useState<Peminjaman | null>(null);
   const [pendingDeleteLoan, setPendingDeleteLoan] =
     useState<Peminjaman | null>(null);
   const [pendingSaveData, setPendingSaveData] =
     useState<PendingSaveData | null>(null);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const detailDialogRef = useRef<HTMLDialogElement>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const saveDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -188,7 +178,14 @@ export default function DaftarPeminjamanPage() {
 
     if (!loan) return;
 
-    setToast(`Detail peminjaman: ${loan.kode}`);
+    setDetailLoan(loan);
+    detailDialogRef.current?.showModal();
+  };
+
+  // Menutup detail peminjaman
+  const closeDetail = () => {
+    detailDialogRef.current?.close();
+    setDetailLoan(null);
   };
 
   // Membuka form edit
@@ -292,7 +289,6 @@ export default function DaftarPeminjamanPage() {
 
     dialogRef.current?.close();
     formRef.current?.reset();
-
   };
 
   // Konfirmasi simpan perubahan
@@ -629,8 +625,67 @@ export default function DaftarPeminjamanPage() {
         </div>
       </div>
 
+      {/* Modal Detail Peminjaman */}
+      <dialog
+        ref={detailDialogRef}
+        aria-labelledby="detail-loan-title"
+        className={s.detailDialog}
+        onClose={() => setDetailLoan(null)}
+        onClick={(e) => {
+          // Klik di area backdrop (di luar isi modal) menutup modal
+          if (e.target === e.currentTarget) closeDetail();
+        }}
+      >
+        <div className={s.detailHead}>
+          <h2 id="detail-loan-title">Detail Peminjaman</h2>
+
+          <button
+            type="button"
+            className={s.closeBtn}
+            onClick={closeDetail}
+            aria-label="Tutup"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {detailLoan && (
+          <div className={s.detailGrid}>
+            <DetailItem label="Kode peminjaman" value={detailLoan.kode} />
+            <DetailItem label="Nama peminjam" value={detailLoan.peminjam} />
+            <DetailItem label="Nama aset" value={detailLoan.aset} />
+            <DetailItem
+              label="Status"
+              value={STATUS_LABEL[detailLoan.status]}
+            />
+            <DetailItem
+              label="Tanggal peminjaman"
+              value={formatTanggal(detailLoan.tanggalPinjam)}
+            />
+            <DetailItem
+              label="Batas pengembalian"
+              value={formatTanggal(detailLoan.jatuhTempo)}
+            />
+          </div>
+        )}
+
+        <div className={s.detailFoot}>
+          <button
+            type="button"
+            className={`${s.btn} ${s.ghost}`}
+            onClick={closeDetail}
+          >
+            Tutup
+          </button>
+        </div>
+      </dialog>
+
       {/* Modal Tambah / Edit Peminjaman */}
-      <dialog ref={dialogRef} className={s.dialog}>
+      <dialog
+        ref={dialogRef}
+        className={s.dialog}
+        onClose={() => setEditingLoan(null)}
+      >
         <form
           key={editingLoan?.id ?? "new"}
           ref={formRef}
@@ -713,93 +768,34 @@ export default function DaftarPeminjamanPage() {
       <dialog
         ref={deleteDialogRef}
         aria-labelledby="delete-loan-title"
-        style={confirmationStyle}
+        className={s.confirmDialog}
+        onClose={() => setPendingDeleteLoan(null)}
       >
-        <div style={{ padding: "26px" }}>
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            marginBottom: "18px",
-          }}>
-            <div style={{
-              width: "42px",
-              height: "42px",
-              minWidth: "42px",
-              borderRadius: "12px",
-              background: "rgba(220, 65, 65, 0.13)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#e05252",
-            }}>
+        <div className={s.confirmBody}>
+          <div className={s.confirmHead}>
+            <div className={s.confirmIcon}>
               <AlertTriangle size={21} />
             </div>
-
-            <h2 id="delete-loan-title" style={{
-              margin: 0,
-              fontSize: "19px",
-              fontWeight: 650,
-              color: "#ffffff",
-            }}>
+            <h2 id="delete-loan-title" className={s.confirmTitle}>
               Konfirmasi Hapus
             </h2>
           </div>
 
-          <p style={{
-            fontSize: "14px",
-            lineHeight: 1.7,
-            color: "#b8b8b8",
-            margin: "0 0 26px",
-          }}>
+          <p className={s.confirmText}>
             Apakah Anda yakin ingin menghapus peminjaman{" "}
-            <strong style={{ color: "#ffffff", fontWeight: 600 }}>
-              {pendingDeleteLoan?.kode}
-            </strong>
-            {" "}untuk aset{" "}
-            <strong style={{ color: "#ffffff", fontWeight: 600 }}>
-              {pendingDeleteLoan?.aset}
-            </strong>
-            ?
+            <strong>{pendingDeleteLoan?.kode}</strong> untuk aset{" "}
+            <strong>{pendingDeleteLoan?.aset}</strong>?
           </p>
 
-          <div style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            alignItems: "center",
-            gap: "10px",
-          }}>
+          <div className={s.confirmActions}>
             <button
               type="button"
+              className={`${s.btn} ${s.ghost}`}
               onClick={cancelDelete}
-              style={{
-                padding: "10px 20px",
-                borderRadius: "9px",
-                border: "1px solid #414141",
-                background: "#242424",
-                color: "#eeeeee",
-                fontSize: "14px",
-                fontWeight: 500,
-                cursor: "pointer",
-              }}
             >
               Batal
             </button>
-
-            <button
-              type="button"
-              onClick={confirmDelete}
-              style={{
-                padding: "10px 20px",
-                borderRadius: "9px",
-                border: "1px solid #d84b4b",
-                background: "#d84b4b",
-                color: "#ffffff",
-                fontSize: "14px",
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
+            <button type="button" className={s.btn} onClick={confirmDelete}>
               Ya, Hapus
             </button>
           </div>
@@ -810,85 +806,32 @@ export default function DaftarPeminjamanPage() {
       <dialog
         ref={saveDialogRef}
         aria-labelledby="save-loan-title"
-        style={confirmationStyle}
+        className={s.confirmDialog}
+        onClose={() => setPendingSaveData(null)}
       >
-        <div style={{ padding: "26px" }}>
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            marginBottom: "18px",
-          }}>
-            <div style={{
-              width: "42px",
-              height: "42px",
-              minWidth: "42px",
-              borderRadius: "12px",
-              background: "rgba(220, 65, 65, 0.13)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#e05252",
-            }}>
+        <div className={s.confirmBody}>
+          <div className={s.confirmHead}>
+            <div className={s.confirmIcon}>
               <Save size={21} />
             </div>
-
-            <h2 id="save-loan-title" style={{
-              margin: 0,
-              fontSize: "19px",
-              fontWeight: 650,
-              color: "#ffffff",
-            }}>
+            <h2 id="save-loan-title" className={s.confirmTitle}>
               Konfirmasi Simpan
             </h2>
           </div>
 
-          <p style={{
-            fontSize: "14px",
-            lineHeight: 1.7,
-            color: "#b8b8b8",
-            margin: "0 0 26px",
-          }}>
+          <p className={s.confirmText}>
             Apakah Anda yakin ingin menyimpan perubahan?
           </p>
 
-          <div style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            alignItems: "center",
-            gap: "10px",
-          }}>
+          <div className={s.confirmActions}>
             <button
               type="button"
+              className={`${s.btn} ${s.ghost}`}
               onClick={cancelSave}
-              style={{
-                padding: "10px 20px",
-                borderRadius: "9px",
-                border: "1px solid #414141",
-                background: "#242424",
-                color: "#eeeeee",
-                fontSize: "14px",
-                fontWeight: 500,
-                cursor: "pointer",
-              }}
             >
               Batal
             </button>
-
-            <button
-              type="button"
-              onClick={confirmSave}
-              style={{
-                padding: "10px 20px",
-                borderRadius: "9px",
-                border: "1px solid #d84b4b",
-                background: "#d84b4b",
-                color: "#ffffff",
-                fontSize: "14px",
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
+            <button type="button" className={s.btn} onClick={confirmSave}>
               Ya, Simpan
             </button>
           </div>
@@ -928,6 +871,22 @@ function StatCard({
       </div>
 
       <span className={s.n}>{value}</span>
+    </div>
+  );
+}
+
+// Komponen satu item pada modal detail
+function DetailItem({
+  label,
+  value,
+}: {
+  label: string;
+  value: ReactNode;
+}) {
+  return (
+    <div>
+      <p className={s.detailLabel}>{label}</p>
+      <p className={s.detailValue}>{value}</p>
     </div>
   );
 }

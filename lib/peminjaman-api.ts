@@ -57,7 +57,7 @@ export type ReturnApi = {
   tanggalPinjam: string;
   tanggalKembali: string;
   tanggalAktual: string;
-  status: "menunggu" | "dikembalikan" | "terlambat";
+  status: "menunggu" | "maintenance" | "dikembalikan" | "terlambat";
 };
 
 type AssetCreatePayload = Omit<AssetApi, "kode">;
@@ -75,6 +75,11 @@ type LoanCreatePayload = {
 };
 type LoanUpdatePayload = LoanCreatePayload & {
   status?: string;
+};
+type PengecekanPayload = {
+  kondisi: "baik" | "rusak_ringan" | "rusak_berat";
+  catatan: string;
+  pengecek: string;
 };
 
 export const peminjamanApi = {
@@ -132,6 +137,11 @@ export const peminjamanApi = {
     process: (id: number) =>
       request<ReturnApi>(`/api/pengembalian/${id}/proses`, {
         method: "POST",
+      }),
+    complete: (id: number, payload: PengecekanPayload) =>
+      request<ReturnApi>(`/api/pengembalian/${id}/selesai`, {
+        method: "POST",
+        body: JSON.stringify(payload),
       }),
   },
 };

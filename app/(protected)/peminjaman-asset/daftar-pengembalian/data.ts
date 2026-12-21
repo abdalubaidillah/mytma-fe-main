@@ -1,5 +1,4 @@
-
-export type ReturnStatus = "menunggu" | "dikembalikan" | "terlambat";
+export type ReturnStatus = "menunggu" | "maintenance" | "dikembalikan" | "terlambat";
 
 export interface Pengembalian {
   id: number;
@@ -15,6 +14,7 @@ export interface Pengembalian {
 
 export const RETURN_STATUS_LABEL: Record<ReturnStatus, string> = {
   menunggu: "Menunggu",
+  maintenance: "Maintenance",
   dikembalikan: "Dikembalikan",
   terlambat: "Terlambat",
 };

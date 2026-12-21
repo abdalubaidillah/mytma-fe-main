@@ -39,8 +39,10 @@ export default function PengembalianPage() {
   const [pageSize, setPageSize] = useState(10);
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" } | null>(null);
   const [selected, setSelected] = useState<Pengembalian | null>(null);
-  const [dialogType, setDialogType] = useState<"detail" | "proses" | null>(null);
+  const [dialogType, setDialogType] = useState<"detail" | "proses" | "selesai" | null>(null);
+  const [form, setForm] = useState({ kondisi: "baik", catatan: "", pengecek: "" });
   const [toast, setToast] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     peminjamanApi.returns.list()
@@ -104,25 +106,54 @@ export default function PengembalianPage() {
     setDialogType("proses");
   };
 
+  const showComplete = (item: Pengembalian) => {
+    setForm({ kondisi: "baik", catatan: "", pengecek: "" });
+    setSelected(item);
+    setDialogType("selesai");
+  };
+
   const closeDialog = () => {
     setSelected(null);
     setDialogType(null);
   };
 
   const processReturn = async () => {
-    if (!selected) return;
+    if (!selected || saving) return;
+    setSaving(true);
     try {
       const updated = await peminjamanApi.returns.process(selected.id);
       setReturns((prev) =>
         prev.map((item) => item.id === selected.id ? updated : item)
       );
-      setToast("Pengembalian berhasil diproses");
+      setToast("Pengembalian diajukan, asset masuk maintenance");
+      closeDialog();
     } catch (error) {
       setToast(error instanceof Error ? error.message : "Gagal memproses pengembalian");
-      return;
+    } finally {
+      setSaving(false);
     }
+  };
 
-    closeDialog();
+  const completeReturn = async () => {
+    if (!selected || saving) return;
+    if (!form.pengecek.trim()) return setToast("Nama pengecek wajib diisi");
+    if (form.kondisi !== "baik" && !form.catatan.trim()) {
+      return setToast("Catatan wajib diisi jika rusak");
+    }
+    setSaving(true);
+    try {
+      const updated = await peminjamanApi.returns.complete(selected.id, {
+        ...form,
+        kondisi: form.kondisi as "baik" | "rusak_ringan" | "rusak_berat",
+      });
+      setReturns((prev) => prev.map((item) => item.id === selected.id ? updated : item));
+      setToast("Asset telah dikembalikan");
+      closeDialog();
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Gagal menyimpan pengecekan");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const sortIcon = (key: SortKey) => {
@@ -195,6 +226,7 @@ export default function PengembalianPage() {
           >
             <option value="">Semua status</option>
             <option value="menunggu">Menunggu</option>
+            <option value="maintenance">Maintenance</option>
             <option value="dikembalikan">Dikembalikan</option>
             <option value="terlambat">Terlambat</option>
           </select>
@@ -260,11 +292,22 @@ export default function PengembalianPage() {
                         <Eye size={18} />
                       </button>
 
-                      {item.status !== "dikembalikan" && (
+                      {item.status !== "dikembalikan" && item.status !== "maintenance" && (
                         <button
                           type="button"
                           className={s.processBtn}
                           onClick={() => showProcess(item)}
+                        >
+                          <Check size={14} />
+                          Proses
+                        </button>
+                      )}
+
+                      {item.status === "maintenance" && (
+                        <button
+                          type="button"
+                          className={s.processBtn}
+                          onClick={() => showComplete(item)}
                         >
                           <Check size={14} />
                           Proses
@@ -312,13 +355,14 @@ export default function PengembalianPage() {
         <div className={s.overlay} onClick={closeDialog}>
           <div
             className={s.dialog}
+            style={{ maxHeight: "90vh", overflowY: "auto" }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className={s.dialogHeader}>
               <h2>
                 {dialogType === "detail"
                   ? "Detail Pengembalian"
-                  : "Proses Pengembalian"}
+                  : dialogType === "proses" ? "Proses Pengembalian" : "Pengecekan Asset"}
               </h2>
 
               <button type="button" onClick={closeDialog} aria-label="Tutup">
@@ -368,6 +412,47 @@ export default function PengembalianPage() {
               </div>
             </div>
 
+            {dialogType === "proses" && (
+              <p style={{ padding: "0 20px", fontSize: 13, opacity: 0.7 }}>
+                Setelah dikonfirmasi, status asset dan pengembalian menjadi maintenance untuk dicek kondisinya.
+              </p>
+            )}
+
+            {dialogType === "selesai" && (
+              <div style={{ display: "grid", gap: 12, padding: "0 20px 16px" }}>
+                <label>
+                  Kondisi
+                  <select
+                    value={form.kondisi}
+                    onChange={(e) => setForm({ ...form, kondisi: e.target.value })}
+                    style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid var(--line)", background: "var(--surface)" }}
+                  >
+                    <option value="baik">Baik</option>
+                    <option value="rusak_ringan">Rusak ringan</option>
+                    <option value="rusak_berat">Rusak berat</option>
+                  </select>
+                </label>
+                <label>
+                  Catatan {form.kondisi !== "baik" && "(wajib)"}
+                  <textarea
+                    rows={3}
+                    value={form.catatan}
+                    onChange={(e) => setForm({ ...form, catatan: e.target.value })}
+                    style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid var(--line)", background: "var(--surface)" }}
+                  />
+                </label>
+                <label>
+                  Nama pengecek
+                  <input
+                    value={form.pengecek}
+                    maxLength={100}
+                    onChange={(e) => setForm({ ...form, pengecek: e.target.value })}
+                    style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid var(--line)", background: "var(--surface)" }}
+                  />
+                </label>
+              </div>
+            )}
+
             <div className={s.dialogActions}>
               <button
                 type="button"
@@ -382,9 +467,22 @@ export default function PengembalianPage() {
                   type="button"
                   className={s.confirmBtn}
                   onClick={processReturn}
+                  disabled={saving}
                 >
                   <Check size={15} />
-                  Konfirmasi pengembalian
+                  {saving ? "Memproses..." : "Konfirmasi pengembalian"}
+                </button>
+              )}
+
+              {dialogType === "selesai" && (
+                <button
+                  type="button"
+                  className={s.confirmBtn}
+                  onClick={completeReturn}
+                  disabled={saving}
+                >
+                  <Check size={15} />
+                  {saving ? "Menyimpan..." : "Simpan & kembalikan"}
                 </button>
               )}
             </div>

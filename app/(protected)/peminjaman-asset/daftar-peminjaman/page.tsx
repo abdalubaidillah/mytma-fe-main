@@ -7,7 +7,10 @@ import {
   Package, Clock, Users, Search, Plus, Download,
   ChevronsUpDown, ChevronUp, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
+<<<<<<< HEAD
   X,
+=======
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
 } from "lucide-react";
 
 import { STATUS_LABEL } from "./data";
@@ -15,6 +18,7 @@ import type { Peminjaman, Status } from "./data";
 import s from "./daftar-peminjaman.module.css";
 import { exportPeminjamanBulanan } from "@/lib/export-peminjaman";
 import { peminjamanApi } from "@/lib/peminjaman-api";
+import useProfile from "@/hooks/zustand/use-profile";
 
 type SortKey =
   | "aset"
@@ -23,7 +27,21 @@ type SortKey =
   | "jatuhTempo"
   | "status";
 
+<<<<<<< HEAD
+=======
+type Alat = { id: string; nama: string; stok: number };
+
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
 const PAGE_SIZES = [5, 10, 20, 50];
+
+// Garis kotak untuk dropdown alat dan kolom alasan
+const KOTAK_STYLE = {
+  width: "100%",
+  border: "1px solid var(--border)",
+  borderRadius: 10,
+  padding: "10px 12px",
+  backgroundColor: "transparent",
+};
 
 function formatTanggal(tanggal: string) {
   if (!tanggal) return "-";
@@ -36,6 +54,14 @@ function formatTanggal(tanggal: string) {
       year: "numeric",
     }
   );
+}
+
+// Tanggal hari ini (waktu lokal) dalam format YYYY-MM-DD
+function hariIni() {
+  const d = new Date();
+  const bulan = String(d.getMonth() + 1).padStart(2, "0");
+  const tanggal = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${bulan}-${tanggal}`;
 }
 
 export default function DaftarPeminjamanPage() {
@@ -51,10 +77,21 @@ export default function DaftarPeminjamanPage() {
   } | null>(null);
 
   const [toast, setToast] = useState("");
+  const [selectedAset, setSelectedAset] = useState("");
+  const [assets, setAssets] = useState<Alat[]>([]);
+  const [tglPinjam, setTglPinjam] = useState("");
 
+<<<<<<< HEAD
   const [detailLoan, setDetailLoan] = useState<Peminjaman | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const detailDialogRef = useRef<HTMLDialogElement>(null);
+=======
+  // Nama karyawan dari akun yang sedang login
+  const { profile } = useProfile();
+  const namaLogin = profile?.employee?.employee_name ?? "";
+
+  const dialogRef = useRef<HTMLDialogElement>(null);
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -63,6 +100,39 @@ export default function DaftarPeminjamanPage() {
       .then(setLoans)
       .catch((error) => setToast(error.message));
   }, []);
+
+  // Ambil asset berstatus "tersedia" dari fitur Asset
+  const muatAsset = () => {
+    peminjamanApi.assets
+      .list()
+      .then((data) =>
+        setAssets(
+          data
+            .filter((a) => a.status === "tersedia")
+            .map((a) => ({ id: a.kode, nama: a.nama, stok: a.jumlah }))
+        )
+      )
+      .catch((error) => setToast(error.message));
+  };
+
+  useEffect(muatAsset, []);
+
+  // Stok tersedia = stok awal dikurangi yang sedang dipinjam/menunggu.
+  const pilihanAlat: Alat[] = assets.map((a) => {
+    const terpakai = loans
+      .filter(
+        (l) =>
+          l.aset === a.nama &&
+          l.status !== "ditolak"
+      )
+      .reduce((total, l) => total + Number(l.jumlah ?? 1), 0);
+
+    return { ...a, stok: a.stok - terpakai };
+  }).filter((a) => a.stok > 0);
+
+  const stokDipilih = pilihanAlat.find(
+    (a) => a.nama === selectedAset
+  )?.stok;
 
   // Ringkasan peminjaman
   const stats = useMemo(
@@ -156,6 +226,7 @@ export default function DaftarPeminjamanPage() {
     );
   };
 
+<<<<<<< HEAD
   // Melihat detail peminjaman
   const handleDetail = (kode: string) => {
     const loan = loans.find((t) => t.kode === kode);
@@ -172,6 +243,8 @@ export default function DaftarPeminjamanPage() {
     setDetailLoan(null);
   };
 
+=======
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
   // Tambah peminjaman
   const handleSave = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -179,11 +252,28 @@ export default function DaftarPeminjamanPage() {
     const d = new FormData(e.currentTarget);
 
     const aset = String(d.get("aset") ?? "").trim();
-    const peminjam = String(d.get("peminjam") ?? "").trim();
+    const peminjam = namaLogin;
     const tanggalPinjam = String(d.get("tanggalPinjam") ?? "");
     const jatuhTempo = String(d.get("jatuhTempo") ?? "");
+    const jumlah = Number(d.get("jumlah"));
+    const alasan = String(d.get("alasan") ?? "").trim();
 
-    if (!aset || !peminjam || !tanggalPinjam || !jatuhTempo) {
+    if (!aset || !peminjam || !tanggalPinjam || !jatuhTempo || !alasan) {
+      setToast("Semua kolom wajib diisi");
+      return;
+    }
+
+    if (
+      !Number.isInteger(jumlah) ||
+      jumlah < 1 ||
+      jumlah > (stokDipilih ?? 0)
+    ) {
+      setToast("Jumlah asset tidak sesuai stok yang tersedia");
+      return;
+    }
+
+    if (tanggalPinjam < hariIni() || jatuhTempo < hariIni()) {
+      setToast("Tanggal tidak boleh sebelum hari ini");
       return;
     }
 
@@ -194,14 +284,21 @@ export default function DaftarPeminjamanPage() {
       return;
     }
 
+<<<<<<< HEAD
     // Simpan peminjaman baru
+=======
+    const payload = {
+      aset,
+      peminjam,
+      tanggalPinjam,
+      jatuhTempo,
+      jumlah,
+      alasan,
+    };
+
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
     try {
-      const baru = await peminjamanApi.loans.create({
-        aset,
-        peminjam,
-        tanggalPinjam,
-        jatuhTempo,
-      });
+      const baru = await peminjamanApi.loans.create(payload);
       setLoans((prev) => [baru, ...prev]);
       setToast("Peminjaman berhasil ditambahkan");
     } catch (error) {
@@ -212,6 +309,7 @@ export default function DaftarPeminjamanPage() {
     setPage(1);
     setQuery("");
     setStatus("");
+    setSelectedAset("");
 
     dialogRef.current?.close();
     formRef.current?.reset();
@@ -219,17 +317,24 @@ export default function DaftarPeminjamanPage() {
 
   // Export laporan peminjaman bulan berjalan ke Excel
   const handleExport = async () => {
-    const total = await exportPeminjamanBulanan(loans);
+    // Kirim status yang sedang dipilih di filter
+    const total = await exportPeminjamanBulanan(loans, status);
 
     setToast(
       total === 0
-        ? "Tidak ada data peminjaman di bulan ini"
+        ? "Tidak ada data untuk status ini di bulan ini"
         : "Laporan bulan ini berhasil diexport"
     );
   };
 
   // Membuka form tambah
   const openAddDialog = () => {
+<<<<<<< HEAD
+=======
+    setSelectedAset("");
+    setTglPinjam("");
+    muatAsset();
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
     formRef.current?.reset();
     dialogRef.current?.showModal();
   };
@@ -498,6 +603,7 @@ export default function DaftarPeminjamanPage() {
         </div>
       </div>
 
+<<<<<<< HEAD
       {/* Modal Detail Peminjaman */}
       <dialog
         ref={detailDialogRef}
@@ -557,6 +663,8 @@ export default function DaftarPeminjamanPage() {
         </div>
       </dialog>
 
+=======
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
       {/* Modal Tambah Peminjaman */}
       <dialog
         ref={dialogRef}
@@ -566,17 +674,51 @@ export default function DaftarPeminjamanPage() {
           ref={formRef}
           onSubmit={handleSave}
         >
+<<<<<<< HEAD
           <h2>Buat peminjaman</h2>
 
           <p>Masukkan informasi peminjaman aset.</p>
+=======
+          <h2>
+            Buat peminjaman
+          </h2>
+
+          <p>
+            Masukkan informasi peminjaman aset.
+          </p>
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
 
           <label>
-            Nama aset
-            <input
+            Nama asset
+            <select
               name="aset"
-              placeholder="Contoh: Laptop Dell"
               required
+<<<<<<< HEAD
               maxLength={60}
+=======
+              style={KOTAK_STYLE}
+              value={selectedAset}
+              onChange={(e) => setSelectedAset(e.target.value)}
+            >
+              <option value="">Pilih asset</option>
+              {pilihanAlat.map((a) => (
+                <option key={a.id} value={a.nama}>
+                  {a.nama} (tersedia {a.stok})
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Jumlah
+            <input
+              name="jumlah"
+              type="number"
+              required
+              min={1}
+              max={stokDipilih}
+              defaultValue={1}
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
             />
           </label>
 
@@ -584,9 +726,22 @@ export default function DaftarPeminjamanPage() {
             Nama peminjam
             <input
               name="peminjam"
+<<<<<<< HEAD
               placeholder="Masukkan nama peminjam"
               required
               maxLength={60}
+=======
+              value={namaLogin}
+              readOnly
+              aria-readonly="true"
+              tabIndex={-1}
+              onFocus={(e) => e.target.blur()}
+              style={{
+                cursor: "default",
+                userSelect: "none",
+                caretColor: "transparent",
+              }}
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
             />
           </label>
 
@@ -595,6 +750,8 @@ export default function DaftarPeminjamanPage() {
             <input
               name="tanggalPinjam"
               type="date"
+              min={hariIni()}
+              onChange={(e) => setTglPinjam(e.target.value)}
               required
             />
           </label>
@@ -604,7 +761,23 @@ export default function DaftarPeminjamanPage() {
             <input
               name="jatuhTempo"
               type="date"
+              min={tglPinjam > hariIni() ? tglPinjam : hariIni()}
               required
+<<<<<<< HEAD
+=======
+            />
+          </label>
+
+          <label>
+            Alasan peminjaman
+            <textarea
+              name="alasan"
+              style={KOTAK_STYLE}
+              placeholder="Contoh: Laptop untuk deploy dan testing aplikasi"
+              required
+              rows={3}
+              maxLength={200}
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
             />
           </label>
 
@@ -612,7 +785,13 @@ export default function DaftarPeminjamanPage() {
             <button
               type="button"
               className={`${s.btn} ${s.ghost}`}
+<<<<<<< HEAD
               onClick={() => dialogRef.current?.close()}
+=======
+              onClick={() => {
+                dialogRef.current?.close();
+              }}
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f
             >
               Batal
             </button>
@@ -660,6 +839,7 @@ function StatCard({
     </div>
   );
 }
+<<<<<<< HEAD
 
 // Komponen satu item pada modal detail
 function DetailItem({
@@ -677,3 +857,5 @@ function DetailItem({
     </div>
   );
 }
+=======
+>>>>>>> f8946219a0517e317a8c620d454690669e58891f

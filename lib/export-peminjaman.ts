@@ -25,19 +25,26 @@ const fmtStatus = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
 
 /**
  * Export laporan peminjaman untuk SATU bulan saja (default: bulan berjalan).
+ * status kosong = semua status.
  * Mengembalikan jumlah baris yang diexport (0 jika tidak ada data).
  */
 export async function exportPeminjamanBulanan(
   data: Peminjaman[],
+  status: string = "",
   date: Date = new Date()
 ): Promise<number> {
   const tahun = date.getFullYear();
   const bulan = date.getMonth();
   const namaBulan = BULAN[bulan];
   const prefix = `${tahun}-${String(bulan + 1).padStart(2, "0")}`;
+  const labelStatus = status ? fmtStatus(status) : "Semua status";
 
-  // Hanya peminjaman dengan tanggal pinjam di bulan & tahun tersebut
-  const rows = data.filter((d) => d.tanggalPinjam.startsWith(prefix));
+  // Filter bulan berjalan dan status yang dipilih
+  const rows = data.filter(
+    (d) =>
+      d.tanggalPinjam.startsWith(prefix) &&
+      (!status || d.status === status)
+  );
 
   if (rows.length === 0) return 0;
 
@@ -48,7 +55,7 @@ export async function exportPeminjamanBulanan(
   // Judul laporan
   ws.mergeCells("A1:G1");
   const title = ws.getCell("A1");
-  title.value = `Laporan Peminjaman Aset - ${namaBulan} ${tahun}`;
+  title.value = `Laporan Peminjaman Aset - ${namaBulan} ${tahun} (${labelStatus})`;
   title.font = { bold: true, size: 14 };
   ws.addRow([]);
 
@@ -92,7 +99,8 @@ export async function exportPeminjamanBulanan(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `laporan-peminjaman-${prefix}.xlsx`;
+  const slug = labelStatus.toLowerCase().replace(/ /g, "-");
+  a.download = `laporan-peminjaman-${prefix}-${slug}.xlsx`;
   a.click();
   URL.revokeObjectURL(url);
 

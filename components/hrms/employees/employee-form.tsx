@@ -903,7 +903,7 @@ export default function EmployeeForm({ initialData, recentActivity }: { initialD
                 });
             }
 
-            router.push("/IPI/karyawan");
+            router.push("/Cuti/karyawan");
         },
         onError: (error: Error) => {
             toast.error(`Gagal: ${error.message}`);

@@ -1,11 +1,10 @@
-
 "use client";
 /* eslint-disable react-hooks/static-components */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
-  Tags, Search, Plus, Package, Eye, Pencil, Trash2,
+  Tags, Search, Plus, Package, Pencil, Trash2,
   ChevronsUpDown, ChevronUp, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
   AlertTriangle, Save,
@@ -38,12 +37,10 @@ export default function DaftarKategoriPage() {
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" } | null>(null);
   const [toast, setToast] = useState("");
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [pendingDeleteCategory, setPendingDeleteCategory] = useState<Category | null>(null);
   const [pendingSaveData, setPendingSaveData] = useState<PendingSaveData | null>(null);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const detailDialogRef = useRef<HTMLDialogElement>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const saveDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -182,17 +179,11 @@ export default function DaftarKategoriPage() {
 
   // Aksi kategori
   const handleMenuAction = (
-    action: "detail" | "ubah" | "hapus",
+    action: "ubah" | "hapus",
     id: number
   ) => {
     const category = categories.find((item) => item.id === id);
     if (!category) return;
-
-    if (action === "detail") {
-      setSelectedCategory(category);
-      detailDialogRef.current?.showModal();
-      return;
-    }
 
     if (action === "ubah") {
       setEditingCategory(category);
@@ -201,11 +192,8 @@ export default function DaftarKategoriPage() {
       return;
     }
 
-    if (action === "hapus") {
-      setPendingDeleteCategory(category);
-      deleteDialogRef.current?.showModal();
-      return;
-    }
+    setPendingDeleteCategory(category);
+    deleteDialogRef.current?.showModal();
   };
 
   // Konfirmasi hapus kategori
@@ -352,16 +340,6 @@ export default function DaftarKategoriPage() {
                   <td>
                     <div className={s.rowActions}>
                       <button
-                        className={`${s.actionButton} ${s.detailAction}`}
-                        type="button"
-                        aria-label={`Lihat detail kategori ${category.nama}`}
-                        title="Lihat detail"
-                        onClick={() => handleMenuAction("detail", category.id)}
-                      >
-                        <Eye size={16} />
-                      </button>
-
-                      <button
                         className={`${s.actionButton} ${s.editAction}`}
                         type="button"
                         aria-label={`Ubah kategori ${category.nama}`}
@@ -478,29 +456,6 @@ export default function DaftarKategoriPage() {
             <button type="submit" className={s.btn}>
               {editingCategory ? "Simpan perubahan" : "Simpan kategori"}
             </button>
-          </div>
-        </form>
-      </dialog>
-
-      {/* Modal Detail Kategori */}
-      <dialog
-        ref={detailDialogRef}
-        className={s.dialog}
-        aria-labelledby="category-detail-title"
-      >
-        <form method="dialog">
-          <h2 id="category-detail-title">Detail kategori</h2>
-
-          {selectedCategory && (
-            <div className={s.dialogDetails}>
-              <p><b>Nama kategori</b>{selectedCategory.nama}</p>
-              <p><b>Deskripsi</b>{selectedCategory.deskripsi || "-"}</p>
-              <p><b>Jumlah aset</b>{selectedCategory.jumlahAsset} unit</p>
-            </div>
-          )}
-
-          <div className={s.dlgActions}>
-            <button type="submit" className={s.btn}>Tutup</button>
           </div>
         </form>
       </dialog>

@@ -16,8 +16,10 @@
   --warn: #a16207;
   --use-bg: #ede9fe;
   --use: #5b3fa8;
-  --fix-bg: #dbeafe;
-  --fix: #1d4ed8;
+  --fix-bg: #f3f4f6;
+  --fix: #374151;
+  --bad-bg: #fee2e2;
+  --bad: #b91c1c;
 
   display: flex;
   flex-direction: column;
@@ -52,8 +54,10 @@
   --warn: #fcd34d;
   --use-bg: #302650;
   --use: #c4b5fd;
-  --fix-bg: #1e3a5f;
-  --fix: #93c5fd;
+  --fix-bg: #27272a;
+  --fix: #d4d4d8;
+  --bad-bg: #4a1d1d;
+  --bad: #fca5a5;
 
   background: #000000;
   color: #ffffff;
@@ -249,35 +253,28 @@
   color: var(--muted);
 }
 
-/* ===== STATUS ===== */
+/* ===== BADGE STATUS (versi baru) ===== */
 .badge {
   display: inline-flex;
   align-items: center;
-  border-radius: 99px;
-  padding: 1px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 8px;
   font-size: 12px;
-  font-weight: 500;
+  line-height: 16px;
+  font-weight: 600;
+  box-shadow: none;
 }
 
-.menunggu {
-  background: var(--warn-bg);
-  color: var(--warn);
-}
+.menunggu     { background: #fef3c7; color: #a16207; border-color: #fde68a; box-shadow: none; }
+.maintenance  { background: #f3f4f6; color: #374151; border-color: #d1d5db; box-shadow: none; }
+.dikembalikan { background: #dcfce7; color: #15803d; border-color: #bbf7d0; box-shadow: none; }
+.terlambat    { background: #fee2e2; color: #b91c1c; border-color: #fecaca; box-shadow: none; }
 
-.maintenance {
-  background: var(--fix-bg);
-  color: var(--fix);
-}
-
-.dikembalikan {
-  background: var(--ok-bg);
-  color: var(--ok);
-}
-
-.terlambat {
-  background: var(--use-bg);
-  color: var(--use);
-}
+:global(.dark) .menunggu     { background: rgb(240 177 0 / 0.10); color: #f0b100; border-color: rgb(240 177 0 / 0.20); box-shadow: none; }
+:global(.dark) .maintenance  { background: rgb(113 113 123 / 0.15); color: #d4d4d8; border-color: rgb(113 113 123 / 0.30); box-shadow: none; }
+:global(.dark) .dikembalikan { background: rgb(0 201 80 / 0.10); color: #00c950; border-color: rgb(0 201 80 / 0.20); box-shadow: none; }
+:global(.dark) .terlambat    { background: rgb(251 44 54 / 0.10); color: #ff6467; border-color: rgb(251 44 54 / 0.20); box-shadow: none; }
 
 /* ===== AKSI ===== */
 .actions {

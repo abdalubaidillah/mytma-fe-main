@@ -4,10 +4,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
-  Package, Clock, Users, Search, Plus, Eye, Pencil, Trash2, Download,
+  Package, Clock, Users, Search, Plus, Download,
   ChevronsUpDown, ChevronUp, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
-  AlertTriangle, Save, X,
+  X,
 } from "lucide-react";
 
 import { STATUS_LABEL } from "./data";
@@ -22,14 +22,6 @@ type SortKey =
   | "tanggalPinjam"
   | "jatuhTempo"
   | "status";
-
-type PendingSaveData = {
-  id: string;
-  aset: string;
-  peminjam: string;
-  tanggalPinjam: string;
-  jatuhTempo: string;
-};
 
 const PAGE_SIZES = [5, 10, 20, 50];
 
@@ -60,17 +52,9 @@ export default function DaftarPeminjamanPage() {
 
   const [toast, setToast] = useState("");
 
-  const [editingLoan, setEditingLoan] = useState<Peminjaman | null>(null);
   const [detailLoan, setDetailLoan] = useState<Peminjaman | null>(null);
-  const [pendingDeleteLoan, setPendingDeleteLoan] =
-    useState<Peminjaman | null>(null);
-  const [pendingSaveData, setPendingSaveData] =
-    useState<PendingSaveData | null>(null);
-
   const dialogRef = useRef<HTMLDialogElement>(null);
   const detailDialogRef = useRef<HTMLDialogElement>(null);
-  const deleteDialogRef = useRef<HTMLDialogElement>(null);
-  const saveDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -188,51 +172,7 @@ export default function DaftarPeminjamanPage() {
     setDetailLoan(null);
   };
 
-  // Membuka form edit
-  const handleEdit = (kode: string) => {
-    const loan = loans.find((t) => t.kode === kode);
-
-    if (!loan) return;
-
-    setEditingLoan(loan);
-    dialogRef.current?.showModal();
-  };
-
-  // Membuka konfirmasi hapus
-  const handleDelete = (kode: string) => {
-    const loan = loans.find((t) => t.kode === kode);
-
-    if (!loan) return;
-
-    setPendingDeleteLoan(loan);
-    deleteDialogRef.current?.showModal();
-  };
-
-  // Konfirmasi hapus
-  const confirmDelete = async () => {
-    if (!pendingDeleteLoan) return;
-    try {
-      await peminjamanApi.loans.delete(pendingDeleteLoan.id);
-      setLoans((prev) =>
-        prev.filter((t) => t.id !== pendingDeleteLoan.id)
-      );
-      setToast("Peminjaman berhasil dihapus");
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Gagal menghapus peminjaman");
-      return;
-    }
-
-    setPendingDeleteLoan(null);
-    deleteDialogRef.current?.close();
-  };
-
-  // Membatalkan hapus
-  const cancelDelete = () => {
-    deleteDialogRef.current?.close();
-    setPendingDeleteLoan(null);
-  };
-
-  // Tambah atau edit peminjaman
+  // Tambah peminjaman
   const handleSave = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -254,21 +194,7 @@ export default function DaftarPeminjamanPage() {
       return;
     }
 
-    // Jika sedang edit, tampilkan konfirmasi
-    if (editingLoan) {
-      setPendingSaveData({
-        id: editingLoan.id,
-        aset,
-        peminjam,
-        tanggalPinjam,
-        jatuhTempo,
-      });
-
-      saveDialogRef.current?.showModal();
-      return;
-    }
-
-    // Jika tambah peminjaman baru, langsung simpan
+    // Simpan peminjaman baru
     try {
       const baru = await peminjamanApi.loans.create({
         aset,
@@ -291,39 +217,6 @@ export default function DaftarPeminjamanPage() {
     formRef.current?.reset();
   };
 
-  // Konfirmasi simpan perubahan
-  const confirmSave = async () => {
-    if (!pendingSaveData) return;
-    try {
-      const updated = await peminjamanApi.loans.update(
-        pendingSaveData.id,
-        pendingSaveData
-      );
-      setLoans((prev) =>
-        prev.map((loan) =>
-          loan.id === pendingSaveData.id ? updated : loan
-        )
-      );
-      setToast("Peminjaman berhasil diubah");
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Gagal mengubah peminjaman");
-      return;
-    }
-
-    setPendingSaveData(null);
-    setEditingLoan(null);
-
-    saveDialogRef.current?.close();
-    dialogRef.current?.close();
-    formRef.current?.reset();
-  };
-
-  // Membatalkan simpan
-  const cancelSave = () => {
-    saveDialogRef.current?.close();
-    setPendingSaveData(null);
-  };
-
   // Export laporan peminjaman bulan berjalan ke Excel
   const handleExport = async () => {
     const total = await exportPeminjamanBulanan(loans);
@@ -337,7 +230,6 @@ export default function DaftarPeminjamanPage() {
 
   // Membuka form tambah
   const openAddDialog = () => {
-    setEditingLoan(null);
     formRef.current?.reset();
     dialogRef.current?.showModal();
   };
@@ -448,6 +340,7 @@ export default function DaftarPeminjamanPage() {
             <option value="jatuh tempo">Jatuh tempo</option>
             <option value="dipinjam">Dipinjam</option>
             <option value="menunggu">Menunggu</option>
+            <option value="ditolak">Ditolak</option>
           </select>
         </label>
 
@@ -475,7 +368,15 @@ export default function DaftarPeminjamanPage() {
       {/* Tabel */}
       <div className={s.tableCard}>
         <div className={s.tableWrap}>
-          <table>
+          <table style={{ tableLayout: "fixed", width: "100%" }}>
+            <colgroup>
+              <col style={{ width: "28%" }} />
+              <col style={{ width: "22%" }} />
+              <col style={{ width: "18%" }} />
+              <col style={{ width: "18%" }} />
+              <col style={{ width: "14%" }} />
+            </colgroup>
+
             <thead>
               <tr>
                 <SortHead k="aset" label="Nama Aset" />
@@ -483,14 +384,13 @@ export default function DaftarPeminjamanPage() {
                 <SortHead k="tanggalPinjam" label="Tanggal Pinjam" />
                 <SortHead k="jatuhTempo" label="Jatuh Tempo" />
                 <SortHead k="status" label="Status" />
-                <th className={s.aksiHead}>Aksi</th>
               </tr>
             </thead>
 
             <tbody>
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className={s.empty}>
+                  <td colSpan={5} className={s.empty}>
                     Tidak ada peminjaman yang cocok.
                     Ubah kata kunci atau status.
                   </td>
@@ -500,10 +400,16 @@ export default function DaftarPeminjamanPage() {
               {rows.map((t) => (
                 <tr key={t.id}>
                   <td>
-                    <div className={s.nameCell}>
+                    <button
+                      type="button"
+                      className={s.nameCell}
+                      onClick={() => handleDetail(t.kode)}
+                      title="Lihat detail"
+                      style={{ background: "none", border: 0, padding: 0, textAlign: "left", cursor: "pointer" }}
+                    >
                       <b>{t.aset}</b>
                       <small>{t.kode}</small>
-                    </div>
+                    </button>
                   </td>
 
                   <td>{t.peminjam}</td>
@@ -518,39 +424,6 @@ export default function DaftarPeminjamanPage() {
                     </span>
                   </td>
 
-                  <td>
-                    <div className={s.actions}>
-                      <button
-                        type="button"
-                        className={s.iconBtn}
-                        aria-label={`Lihat ${t.kode}`}
-                        title="Lihat detail"
-                        onClick={() => handleDetail(t.kode)}
-                      >
-                        <Eye size={18} />
-                      </button>
-
-                      <button
-                        type="button"
-                        className={s.iconBtn}
-                        aria-label={`Ubah ${t.kode}`}
-                        title="Ubah"
-                        onClick={() => handleEdit(t.kode)}
-                      >
-                        <Pencil size={18} />
-                      </button>
-
-                      <button
-                        type="button"
-                        className={`${s.iconBtn} ${s.danger}`}
-                        aria-label={`Hapus ${t.kode}`}
-                        title="Hapus"
-                        onClick={() => handleDelete(t.kode)}
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -656,7 +529,11 @@ export default function DaftarPeminjamanPage() {
             <DetailItem label="Nama aset" value={detailLoan.aset} />
             <DetailItem
               label="Status"
-              value={STATUS_LABEL[detailLoan.status]}
+              value={
+                <span className={`${s.badge} ${statusClass[detailLoan.status]}`}>
+                  {STATUS_LABEL[detailLoan.status]}
+                </span>
+              }
             />
             <DetailItem
               label="Tanggal peminjaman"
@@ -680,26 +557,18 @@ export default function DaftarPeminjamanPage() {
         </div>
       </dialog>
 
-      {/* Modal Tambah / Edit Peminjaman */}
+      {/* Modal Tambah Peminjaman */}
       <dialog
         ref={dialogRef}
         className={s.dialog}
-        onClose={() => setEditingLoan(null)}
       >
         <form
-          key={editingLoan?.id ?? "new"}
           ref={formRef}
           onSubmit={handleSave}
         >
-          <h2>
-            {editingLoan ? "Ubah peminjaman" : "Buat peminjaman"}
-          </h2>
+          <h2>Buat peminjaman</h2>
 
-          <p>
-            {editingLoan
-              ? "Ubah informasi peminjaman aset."
-              : "Masukkan informasi peminjaman aset."}
-          </p>
+          <p>Masukkan informasi peminjaman aset.</p>
 
           <label>
             Nama aset
@@ -708,7 +577,6 @@ export default function DaftarPeminjamanPage() {
               placeholder="Contoh: Laptop Dell"
               required
               maxLength={60}
-              defaultValue={editingLoan?.aset ?? ""}
             />
           </label>
 
@@ -719,7 +587,6 @@ export default function DaftarPeminjamanPage() {
               placeholder="Masukkan nama peminjam"
               required
               maxLength={60}
-              defaultValue={editingLoan?.peminjam ?? ""}
             />
           </label>
 
@@ -729,7 +596,6 @@ export default function DaftarPeminjamanPage() {
               name="tanggalPinjam"
               type="date"
               required
-              defaultValue={editingLoan?.tanggalPinjam ?? ""}
             />
           </label>
 
@@ -739,7 +605,6 @@ export default function DaftarPeminjamanPage() {
               name="jatuhTempo"
               type="date"
               required
-              defaultValue={editingLoan?.jatuhTempo ?? ""}
             />
           </label>
 
@@ -747,95 +612,16 @@ export default function DaftarPeminjamanPage() {
             <button
               type="button"
               className={`${s.btn} ${s.ghost}`}
-              onClick={() => {
-                dialogRef.current?.close();
-                setEditingLoan(null);
-              }}
+              onClick={() => dialogRef.current?.close()}
             >
               Batal
             </button>
 
             <button type="submit" className={s.btn}>
-              {editingLoan
-                ? "Simpan perubahan"
-                : "Simpan peminjaman"}
+              Simpan peminjaman
             </button>
           </div>
         </form>
-      </dialog>
-
-      {/* Modal Konfirmasi Hapus */}
-      <dialog
-        ref={deleteDialogRef}
-        aria-labelledby="delete-loan-title"
-        className={s.confirmDialog}
-        onClose={() => setPendingDeleteLoan(null)}
-      >
-        <div className={s.confirmBody}>
-          <div className={s.confirmHead}>
-            <div className={s.confirmIcon}>
-              <AlertTriangle size={21} />
-            </div>
-            <h2 id="delete-loan-title" className={s.confirmTitle}>
-              Konfirmasi Hapus
-            </h2>
-          </div>
-
-          <p className={s.confirmText}>
-            Apakah Anda yakin ingin menghapus peminjaman{" "}
-            <strong>{pendingDeleteLoan?.kode}</strong> untuk aset{" "}
-            <strong>{pendingDeleteLoan?.aset}</strong>?
-          </p>
-
-          <div className={s.confirmActions}>
-            <button
-              type="button"
-              className={`${s.btn} ${s.ghost}`}
-              onClick={cancelDelete}
-            >
-              Batal
-            </button>
-            <button type="button" className={s.btn} onClick={confirmDelete}>
-              Ya, Hapus
-            </button>
-          </div>
-        </div>
-      </dialog>
-
-      {/* Modal Konfirmasi Simpan */}
-      <dialog
-        ref={saveDialogRef}
-        aria-labelledby="save-loan-title"
-        className={s.confirmDialog}
-        onClose={() => setPendingSaveData(null)}
-      >
-        <div className={s.confirmBody}>
-          <div className={s.confirmHead}>
-            <div className={s.confirmIcon}>
-              <Save size={21} />
-            </div>
-            <h2 id="save-loan-title" className={s.confirmTitle}>
-              Konfirmasi Simpan
-            </h2>
-          </div>
-
-          <p className={s.confirmText}>
-            Apakah Anda yakin ingin menyimpan perubahan?
-          </p>
-
-          <div className={s.confirmActions}>
-            <button
-              type="button"
-              className={`${s.btn} ${s.ghost}`}
-              onClick={cancelSave}
-            >
-              Batal
-            </button>
-            <button type="button" className={s.btn} onClick={confirmSave}>
-              Ya, Simpan
-            </button>
-          </div>
-        </div>
       </dialog>
 
       {/* Notifikasi */}
@@ -885,8 +671,9 @@ function DetailItem({
 }) {
   return (
     <div>
-      <p className={s.detailLabel}>{label}</p>
-      <p className={s.detailValue}>{value}</p>
+      {/* div, bukan p, supaya badge status valid di dalamnya */}
+      <div className={s.detailLabel}>{label}</div>
+      <div className={s.detailValue}>{value}</div>
     </div>
   );
 }

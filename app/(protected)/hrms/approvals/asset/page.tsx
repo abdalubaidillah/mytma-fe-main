@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -8,8 +7,6 @@ import {
   FileText,
   X,
   Clock,
-  Package,
-  CalendarDays,
 } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -86,7 +83,7 @@ export default function AssetApprovalPage() {
           asset_name: loan.aset,
           submitted_on: loan.tanggalPinjam,
           status:
-            loan.status === "dipinjam"
+            loan.status === "dipinjam" || loan.status === "jatuh tempo"
               ? "Approved"
               : loan.status === "ditolak" || loan.status === "rejected"
               ? "Rejected"
@@ -168,6 +165,19 @@ export default function AssetApprovalPage() {
     setConfirmAction(null);
     setComment("");
   };
+
+  const formatTanggal = (tanggal: string, pendek = false) =>
+    new Date(tanggal + "T00:00:00").toLocaleDateString("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: pendek ? "short" : "long",
+      year: "numeric",
+    });
+
+  const hitungHari = (mulai: string, selesai: string) =>
+    Math.round(
+      (new Date(selesai).getTime() - new Date(mulai).getTime()) / 86400000
+    ) + 1;
 
   return (
     <div className="space-y-6 pb-12">
@@ -263,31 +273,31 @@ export default function AssetApprovalPage() {
 
                     <TableCell>
                       <span
-                        className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${
+                        className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ${
                           item.status === "Approved"
-                            ? "bg-green-500/10 text-green-600 dark:text-green-400"
+                            ? "bg-green-50 text-green-700 ring-green-600/20 dark:bg-green-900/30 dark:text-green-400 dark:ring-green-900/50"
                             : item.status === "Rejected"
-                            ? "bg-red-500/10 text-red-600 dark:text-red-400"
-                            : "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400"
+                            ? "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-900/30 dark:text-red-400 dark:ring-red-900/50"
+                            : "bg-yellow-50 text-yellow-700 ring-yellow-600/20 dark:bg-yellow-900/30 dark:text-yellow-400 dark:ring-yellow-900/50"
                         }`}
                       >
                         {getStatusLabel(item.status)}
                       </span>
                     </TableCell>
 
-                    <TableCell className="text-center">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          setSelectedRequest(item);
-                          setComment("");
-                        }}
-                        title="Lihat detail"
-                      >
-                        <FileText className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
+                      <TableCell className="text-center">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setSelectedRequest(item);
+                            setComment("");
+                          }}
+                          title="Lihat detail"
+                        >
+                          <FileText className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
                   </TableRow>
                 ))
               ) : (
@@ -330,17 +340,13 @@ export default function AssetApprovalPage() {
             </div>
 
             {/* BODY */}
-            <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
-
-              {/* INFORMASI KARYAWAN */}
-              <section className="space-y-2">
-                <h3 className="text-xs font-semibold">
-                  Informasi Karyawan
-                </h3>
+            <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+              <section className="space-y-3">
+                <h3 className="text-sm font-semibold">Informasi Karyawan</h3>
 
                 <div className="flex items-center gap-3">
                   <Avatar
-                    className={`h-10 w-10 text-sm text-white ${getAvatarColor(selectedRequest.employee_name)}`}
+                    className={`h-11 w-11 text-white ${getAvatarColor(selectedRequest.employee_name)}`}
                   >
                     <AvatarFallback className="bg-transparent text-white">
                       {selectedRequest.employee_name.charAt(0)}
@@ -348,116 +354,71 @@ export default function AssetApprovalPage() {
                   </Avatar>
 
                   <div>
-                    <p className="text-sm font-bold">
-                      {selectedRequest.employee_name}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {selectedRequest.employee_id}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold text-muted-foreground">
-                      Jenis Permintaan
-                    </p>
-                    <p className="text-sm">
-                      Peminjaman Asset
-                    </p>
-                  </div>
-
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold text-muted-foreground">
-                      Status Saat ini
-                    </p>
-
-                    <span
-                      className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${
-                        selectedRequest.status === "Approved"
-                          ? "bg-green-500/10 text-green-600 dark:text-green-400"
-                          : selectedRequest.status === "Rejected"
-                          ? "bg-red-500/10 text-red-600 dark:text-red-400"
-                          : "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400"
-                      }`}
-                    >
-                      {getStatusLabel(selectedRequest.status)}
-                    </span>
+                    <p className="text-base font-bold">{selectedRequest.employee_name}</p>
+                    <p className="text-sm text-muted-foreground">{selectedRequest.employee_id}</p>
                   </div>
                 </div>
               </section>
 
-              {/* TANGGAL */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold">Jenis Permintaan</p>
+                  <p className="text-base">Peminjaman Asset</p>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold">Status Saat ini</p>
+                  <span
+                    className={`inline-flex items-center rounded-lg px-2 py-1 text-xs font-semibold ring-1 ring-inset ${
+                      selectedRequest.status === "Approved"
+                        ? "bg-green-500/10 text-green-600 ring-green-500/20 dark:text-green-500"
+                        : selectedRequest.status === "Rejected"
+                        ? "bg-red-500/10 text-red-600 ring-red-500/20 dark:text-red-400"
+                        : "bg-yellow-500/10 text-yellow-700 ring-yellow-500/20 dark:text-yellow-500"
+                    }`}
+                  >
+                    {getStatusLabel(selectedRequest.status)}
+                  </span>
+                </div>
+              </div>
+
               <section className="space-y-1">
-                <h3 className="text-xs font-semibold text-muted-foreground">
-                  Waktu/Tanggal
-                </h3>
-
-                <div className="flex items-center gap-2 text-sm">
-                  <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
-                  {selectedRequest.submitted_on}
-                </div>
-              </section>
-
-              {/* DETAIL ASSET */}
-              <section className="space-y-2">
-                <h3 className="text-xs font-semibold">
-                  Detail Asset yang Diminta
-                </h3>
-
-                <div className="rounded-lg border border-border bg-card p-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
-                      <Package className="h-4 w-4 text-muted-foreground" />
-                    </div>
-
-                    <div>
-                      <p className="text-[11px] text-muted-foreground">
-                        Nama Asset
-                      </p>
-                      <p className="text-sm font-semibold">
-                        {selectedRequest.asset_name}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3">
-                    <div>
-                      <p className="text-[11px] text-muted-foreground">
-                        Peminjam
-                      </p>
-                      <p className="mt-1 text-xs font-medium">
-                        {selectedRequest.employee_name}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-[11px] text-muted-foreground">
-                        ID Karyawan
-                      </p>
-                      <p className="mt-1 text-xs font-medium">
-                        {selectedRequest.employee_id}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* ALASAN */}
-              <section className="space-y-1">
-                <h3 className="text-xs font-semibold">
-                  Alasan
-                </h3>
-                <p className="text-sm leading-relaxed">
-                  {selectedRequest.reason}
+                <h3 className="text-sm font-semibold">Tanggal Peminjaman</h3>
+                <p className="text-base">
+                  {formatTanggal(selectedRequest.tanggalPinjam)} - {formatTanggal(selectedRequest.jatuhTempo)} (
+                  {hitungHari(selectedRequest.tanggalPinjam, selectedRequest.jatuhTempo)} Hari)
                 </p>
               </section>
 
-              {/* HISTORI */}
-              <section className="space-y-2">
-                <h3 className="text-sm font-bold">
-                  Histori Persetujuan
-                </h3>
+              <div className="grid grid-cols-3 gap-3 rounded-xl border border-border bg-card p-4">
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground">Nama Asset</p>
+                  <p className="mt-1 text-base font-bold">{selectedRequest.asset_name}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground">Lama Pinjam</p>
+                  <p className="mt-1 text-base font-bold">
+                    {hitungHari(selectedRequest.tanggalPinjam, selectedRequest.jatuhTempo)} Hari
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground">Jatuh Tempo</p>
+                  <p className="mt-1 text-base font-bold text-green-500">
+                    {new Date(selectedRequest.jatuhTempo + "T00:00:00").toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </p>
+                </div>
+              </div>
+
+              <section className="space-y-1">
+                <h3 className="text-sm font-semibold">Alasan</h3>
+                <p className="text-base">{selectedRequest.reason}</p>
+              </section>
+
+              <section className="space-y-3">
+                <h3 className="text-base font-bold">Histori Persetujuan</h3>
 
                 <div className="flex gap-3">
                   <div className="flex flex-col items-center">
@@ -465,51 +426,55 @@ export default function AssetApprovalPage() {
                     <div className="mt-1 w-px flex-1 bg-border" />
                   </div>
 
-                  <div className="space-y-1 pb-2">
-                    <p className="text-xs font-medium">
-                      Permintaan dibuat
-                    </p>
-
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {selectedRequest.submitted_on} - Permintaan dibuat
-                      oleh {selectedRequest.employee_name}
-                    </p>
-
-                    <p className="text-[11px] text-muted-foreground">
-                      Menunggu persetujuan
+                  <div className="space-y-1 pb-2 text-sm">
+                    <p>{formatTanggal(selectedRequest.submitted_on, true)}</p>
+                    <p>
+                      {formatTanggal(selectedRequest.submitted_on, true)} - Permintaan dibuat oleh{" "}
+                      {selectedRequest.employee_name}
                     </p>
                   </div>
                 </div>
               </section>
 
-              {/* KOMENTAR */}
-              <section>
+              {(selectedRequest.status === "Pending" || comment) && (
                 <Input
                   placeholder="Tambahkan Komentar"
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   className="h-9 bg-background text-xs"
                 />
-              </section>
+              )}
             </div>
 
             {/* FOOTER */}
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-background px-4 py-3">
-              <Button
-                onClick={() => setConfirmAction("Rejected")}
-                disabled={selectedRequest.status !== "Pending"}
-                className="h-9 min-w-[105px] rounded-lg bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-40"
-              >
-                Tolak
-              </Button>
+            <div className="flex shrink-0 items-center justify-end gap-2 px-5 py-4">
+              {selectedRequest.status === "Pending" ? (
+                <>
+                  <Button
+                    onClick={() => setConfirmAction("Rejected")}
+                    className="h-10 min-w-[120px] rounded-xl bg-red-600 font-semibold text-white hover:bg-red-700"
+                  >
+                    Tolak
+                  </Button>
 
-              <Button
-                onClick={() => setConfirmAction("Approved")}
-                disabled={selectedRequest.status !== "Pending"}
-                className="h-9 min-w-[105px] rounded-lg bg-green-600 px-4 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-40"
-              >
-                Setujui
-              </Button>
+                  <Button
+                    onClick={() => setConfirmAction("Approved")}
+                    className="h-10 min-w-[120px] rounded-xl bg-green-600 font-semibold text-white hover:bg-green-700"
+                  >
+                    Setujui
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="outline"
+                  disabled
+                  className={`h-10 min-w-[120px] rounded-xl font-semibold ${
+                    selectedRequest.status === "Approved" ? "text-green-500" : "text-red-400"
+                  }`}
+                >
+                  {getStatusLabel(selectedRequest.status)}
+                </Button>
+              )}
             </div>
           </div>
         </div>

@@ -672,7 +672,11 @@ export default function AssetPage() {
               <dt style={{ color: "#b8b8b8" }}>Jumlah</dt>
               <dd style={{ margin: 0 }}>{detailAsset.jumlah} unit</dd>
               <dt style={{ color: "#b8b8b8" }}>Status</dt>
-              <dd style={{ margin: 0 }}>{STATUS_LABEL[detailAsset.status]}</dd>
+              <dd style={{ margin: 0 }}>
+                <span className={`${s.badge} ${s[detailAsset.status]}`}>
+                  {STATUS_LABEL[detailAsset.status]}
+                </span>
+              </dd>
             </dl>
           )}
 

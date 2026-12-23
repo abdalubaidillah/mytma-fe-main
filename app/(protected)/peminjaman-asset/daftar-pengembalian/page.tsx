@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  RotateCcw, Clock, CheckCircle, Search, Eye, Check, X,
+  RotateCcw, Clock, CheckCircle, Search, Check, X,
   ChevronsUpDown, ChevronUp, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
 } from "lucide-react";
@@ -39,10 +39,11 @@ export default function PengembalianPage() {
   const [pageSize, setPageSize] = useState(10);
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" } | null>(null);
   const [selected, setSelected] = useState<Pengembalian | null>(null);
-  const [dialogType, setDialogType] = useState<"detail" | "proses" | "selesai" | null>(null);
+  const [dialogType, setDialogType] = useState<"detail" | "selesai" | null>(null);
   const [form, setForm] = useState({ kondisi: "baik", catatan: "", pengecek: "" });
   const [toast, setToast] = useState("");
-  const [saving, setSaving] = useState(false);
+  // Sementara hanya di tampilan: waktu ubah status per data
+  const [updatedAt, setUpdatedAt] = useState<Record<string, string>>({});
 
   useEffect(() => {
     peminjamanApi.returns.list()
@@ -101,11 +102,6 @@ export default function PengembalianPage() {
     setDialogType("detail");
   };
 
-  const showProcess = (item: Pengembalian) => {
-    setSelected(item);
-    setDialogType("proses");
-  };
-
   const showComplete = (item: Pengembalian) => {
     setForm({ kondisi: "baik", catatan: "", pengecek: "" });
     setSelected(item);
@@ -117,43 +113,38 @@ export default function PengembalianPage() {
     setDialogType(null);
   };
 
-  const processReturn = async () => {
-    if (!selected || saving) return;
-    setSaving(true);
-    try {
-      const updated = await peminjamanApi.returns.process(selected.id);
-      setReturns((prev) =>
-        prev.map((item) => item.id === selected.id ? updated : item)
-      );
-      setToast("Pengembalian diajukan, asset masuk maintenance");
-      closeDialog();
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Gagal memproses pengembalian");
-    } finally {
-      setSaving(false);
-    }
+  // TODO: simpan ke backend
+  const updateStatus = (id: Pengembalian["id"], newStatus: Pengembalian["status"]) => {
+    setReturns((prev) =>
+      prev.map((item) => item.id === id ? { ...item, status: newStatus } : item)
+    );
+    setUpdatedAt((prev) => ({
+      ...prev,
+      [String(id)]: new Date().toLocaleString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    }));
+    setToast("Status diperbarui");
   };
 
-  const completeReturn = async () => {
-    if (!selected || saving) return;
+  const changeStatus = (item: Pengembalian, newStatus: Pengembalian["status"]) => {
+    // Dikembalikan harus lewat form pengecekan dulu
+    if (newStatus === "dikembalikan") return showComplete(item);
+    updateStatus(item.id, newStatus);
+  };
+
+  const completeReturn = () => {
+    if (!selected) return;
     if (!form.pengecek.trim()) return setToast("Nama pengecek wajib diisi");
     if (form.kondisi !== "baik" && !form.catatan.trim()) {
       return setToast("Catatan wajib diisi jika rusak");
     }
-    setSaving(true);
-    try {
-      const updated = await peminjamanApi.returns.complete(selected.id, {
-        ...form,
-        kondisi: form.kondisi as "baik" | "rusak_ringan" | "rusak_berat",
-      });
-      setReturns((prev) => prev.map((item) => item.id === selected.id ? updated : item));
-      setToast("Asset telah dikembalikan");
-      closeDialog();
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Gagal menyimpan pengecekan");
-    } finally {
-      setSaving(false);
-    }
+    updateStatus(selected.id, "dikembalikan");
+    closeDialog();
   };
 
   const sortIcon = (key: SortKey) => {
@@ -226,7 +217,7 @@ export default function PengembalianPage() {
           >
             <option value="">Semua status</option>
             <option value="menunggu">Menunggu</option>
-            <option value="maintenance">Maintenance</option>
+            <option value="maintenance">Perawatan</option>
             <option value="dikembalikan">Dikembalikan</option>
             <option value="terlambat">Terlambat</option>
           </select>
@@ -243,7 +234,7 @@ export default function PengembalianPage() {
                 <SortHead k="namaAsset" label="Asset" />
                 <SortHead k="tanggalKembali" label="Tanggal Kembali" />
                 <SortHead k="status" label="Status" />
-                <th className={s.aksiHead}>Aksi</th>
+                <th>Updated</th>
               </tr>
             </thead>
 
@@ -259,10 +250,16 @@ export default function PengembalianPage() {
               {rows.map((item) => (
                 <tr key={item.id}>
                   <td>
-                    <div className={s.nameCell}>
+                    <button
+                      type="button"
+                      className={s.nameCell}
+                      onClick={() => showDetail(item)}
+                      title="Lihat detail"
+                      style={{ background: "none", border: 0, padding: 0, textAlign: "left", cursor: "pointer" }}
+                    >
                       <b>{item.namaPeminjam}</b>
                       <small>{item.kode}</small>
-                    </div>
+                    </button>
                   </td>
 
                   <td>
@@ -275,46 +272,22 @@ export default function PengembalianPage() {
                   <td>{formatDate(item.tanggalKembali)}</td>
 
                   <td>
-                    <span className={`${s.badge} ${s[item.status]}`}>
-                      {RETURN_STATUS_LABEL[item.status]}
-                    </span>
+                    <select
+                      className={`${s.badge} ${s[item.status]}`}
+                      value={item.status}
+                      onChange={(e) => changeStatus(item, e.target.value as Pengembalian["status"])}
+                      aria-label={`Ubah status ${item.kode}`}
+                      style={{ cursor: "pointer" }}
+                    >
+                      {(["menunggu", "maintenance", "dikembalikan", "terlambat"] as const).map((v) => (
+                        <option key={v} value={v} style={{ background: "var(--surface)", color: "var(--text)" }}>
+                          {RETURN_STATUS_LABEL[v]}
+                        </option>
+                      ))}
+                    </select>
                   </td>
 
-                  <td>
-                    <div className={s.actions}>
-                      <button
-                        type="button"
-                        className={s.iconBtn}
-                        onClick={() => showDetail(item)}
-                        title="Lihat detail"
-                        aria-label={`Lihat detail ${item.kode}`}
-                      >
-                        <Eye size={18} />
-                      </button>
-
-                      {item.status !== "dikembalikan" && item.status !== "maintenance" && (
-                        <button
-                          type="button"
-                          className={s.processBtn}
-                          onClick={() => showProcess(item)}
-                        >
-                          <Check size={14} />
-                          Proses
-                        </button>
-                      )}
-
-                      {item.status === "maintenance" && (
-                        <button
-                          type="button"
-                          className={s.processBtn}
-                          onClick={() => showComplete(item)}
-                        >
-                          <Check size={14} />
-                          Proses
-                        </button>
-                      )}
-                    </div>
-                  </td>
+                  <td>{updatedAt[String(item.id)] ?? "-"}</td>
                 </tr>
               ))}
             </tbody>
@@ -362,7 +335,7 @@ export default function PengembalianPage() {
               <h2>
                 {dialogType === "detail"
                   ? "Detail Pengembalian"
-                  : dialogType === "proses" ? "Proses Pengembalian" : "Pengecekan Asset"}
+                  : "Pengecekan Asset"}
               </h2>
 
               <button type="button" onClick={closeDialog} aria-label="Tutup">
@@ -408,15 +381,14 @@ export default function PengembalianPage() {
 
               <div className={s.detailItem}>
                 <small>Status</small>
-                <b>{RETURN_STATUS_LABEL[selected.status]}</b>
+                <span
+                  className={`${s.badge} ${s[selected.status]}`}
+                  style={{ justifySelf: "start", alignSelf: "flex-start" }}
+                >
+                  {RETURN_STATUS_LABEL[selected.status]}
+                </span>
               </div>
             </div>
-
-            {dialogType === "proses" && (
-              <p style={{ padding: "0 20px", fontSize: 13, opacity: 0.7 }}>
-                Setelah dikonfirmasi, status asset dan pengembalian menjadi maintenance untuk dicek kondisinya.
-              </p>
-            )}
 
             {dialogType === "selesai" && (
               <div style={{ display: "grid", gap: 12, padding: "0 20px 16px" }}>
@@ -462,27 +434,14 @@ export default function PengembalianPage() {
                 Tutup
               </button>
 
-              {dialogType === "proses" && (
-                <button
-                  type="button"
-                  className={s.confirmBtn}
-                  onClick={processReturn}
-                  disabled={saving}
-                >
-                  <Check size={15} />
-                  {saving ? "Memproses..." : "Konfirmasi pengembalian"}
-                </button>
-              )}
-
               {dialogType === "selesai" && (
                 <button
                   type="button"
                   className={s.confirmBtn}
                   onClick={completeReturn}
-                  disabled={saving}
                 >
                   <Check size={15} />
-                  {saving ? "Menyimpan..." : "Simpan & kembalikan"}
+                  Simpan & kembalikan
                 </button>
               )}
             </div>

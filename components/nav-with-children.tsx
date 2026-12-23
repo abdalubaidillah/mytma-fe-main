@@ -55,8 +55,18 @@ type NavItem = {
 
 type ActiveNode = { url?: string; items?: ActiveNode[] };
 
+// Menu yang URL-nya berada di bawah URL menu lain
+const NESTED_MENUS = ["/hrms/approvals/asset"];
+
+const isUnder = (url: string, pathname: string) =>
+	pathname === url || pathname.startsWith(url + "/");
+
 const isUrlMatch = (url: string | undefined, pathname: string) =>
-	!!url && url !== "#" && (pathname === url || pathname.startsWith(url + "/"));
+	!!url &&
+	url !== "#" &&
+	isUnder(url, pathname) &&
+	// kalah dari menu yang lebih spesifik
+	!NESTED_MENUS.some((nested) => nested.startsWith(url + "/") && isUnder(nested, pathname));
 
 // true kalau node itu sendiri atau salah satu turunannya cocok dengan URL saat ini
 const nodeActive = (node: ActiveNode, pathname: string): boolean =>

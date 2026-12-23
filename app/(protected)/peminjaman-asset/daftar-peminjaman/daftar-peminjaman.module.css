@@ -13,8 +13,8 @@
   --ok: #15803d;
   --warn-bg: #fef3c7;
   --warn: #a16207;
-  --use-bg: #ede9fe;
-  --use: #5b3fa8;
+  --use-bg: #dbeafe;
+  --use: #1d4ed8;
   --bad-bg: #fee2e2;
   --bad: #b91c1c;
 
@@ -51,8 +51,8 @@
   --ok: #86efac;
   --warn-bg: #493719;
   --warn: #fcd34d;
-  --use-bg: #302650;
-  --use: #c4b5fd;
+  --use-bg: #1e3a8a;
+  --use: #bfdbfe;
   --bad-bg: #4a1d1d;
   --bad: #fca5a5;
 
@@ -300,35 +300,28 @@
   color: var(--muted);
 }
 
-/* ===== STATUS ===== */
+/* ===== BADGE STATUS (versi baru) ===== */
 .badge {
   display: inline-flex;
   align-items: center;
-  border-radius: 99px;
-  padding: 1px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 8px;
   font-size: 12px;
-  font-weight: 500;
+  line-height: 16px;
+  font-weight: 600;
+  box-shadow: none;
 }
 
-.jatuhTempo {
-  background: var(--warn-bg);
-  color: var(--warn);
-}
+.menunggu   { background: #fef3c7; color: #a16207; border-color: #fde68a; box-shadow: none; }
+.ditolak    { background: #fee2e2; color: #b91c1c; border-color: #fecaca; box-shadow: none; }
+.dipinjam   { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; box-shadow: none; }
+.jatuhTempo { background: #ffedd5; color: #c2410c; border-color: #fed7aa; box-shadow: none; }
 
-.dipinjam {
-  background: var(--use-bg);
-  color: var(--use);
-}
-
-.menunggu {
-  background: var(--ok-bg);
-  color: var(--ok);
-}
-
-.ditolak {
-  background: var(--bad-bg);
-  color: var(--bad);
-}
+:global(.dark) .menunggu   { background: rgb(240 177 0 / 0.10); color: #f0b100; border-color: rgb(240 177 0 / 0.20); box-shadow: none; }
+:global(.dark) .ditolak    { background: rgb(251 44 54 / 0.10); color: #ff6467; border-color: rgb(251 44 54 / 0.20); box-shadow: none; }
+:global(.dark) .dipinjam   { background: rgb(43 127 255 / 0.10); color: #51a2ff; border-color: rgb(43 127 255 / 0.20); box-shadow: none; }
+:global(.dark) .jatuhTempo { background: rgb(255 105 0 / 0.10); color: #ff8904; border-color: rgb(255 105 0 / 0.20); box-shadow: none; }
 
 /* ===== IKON AKSI ===== */
 .actions {

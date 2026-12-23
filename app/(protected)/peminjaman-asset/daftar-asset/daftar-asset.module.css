@@ -13,8 +13,10 @@
   --ok: #15803d;
   --warn-bg: #fef3c7;
   --warn: #a16207;
-  --use-bg: #ede9fe;
-  --use: #5b3fa8;
+  --use-bg: #dbeafe;
+  --use: #1d4ed8;
+  --maintenance-bg: #f3f4f6;
+  --maintenance: #4b5563;
 
   display: flex;
   flex-direction: column;
@@ -38,13 +40,33 @@
 
   --ok-bg: #143b29;
   --ok: #86efac;
-  --warn-bg: #422f12;
+  --warn-bg: #493719;
   --warn: #fcd34d;
-  --use-bg: #30234c;
-  --use: #c4b5fd;
+  --use-bg: #1e3a8a;
+  --use: #bfdbfe;
+  --maintenance-bg: #27272a;
+  --maintenance: #d4d4d8;
 
   color: var(--text);
   background: var(--bg);
+}
+
+:global(.dark) .tersedia {
+  background: rgb(20 83 45 / 0.30);
+  color: #86efac;
+  box-shadow: inset 0 0 0 1px rgb(34 197 94 / 0.30);
+}
+
+:global(.dark) .dipinjam {
+  background: rgb(30 58 138 / 0.30);
+  color: #93c5fd;
+  box-shadow: inset 0 0 0 1px rgb(59 130 246 / 0.30);
+}
+
+:global(.dark) .perawatan {
+  background: #27272a;
+  color: #d4d4d8;
+  box-shadow: inset 0 0 0 1px rgb(113 113 122 / 0.30);
 }
 
 .page button,
@@ -308,26 +330,23 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  border-radius: 99px;
-  padding: 1px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 8px;
   font-size: 12px;
-  font-weight: 500;
+  line-height: 16px;
+  font-weight: 600;
 }
 
-.tersedia {
-  background: var(--ok-bg);
-  color: var(--ok);
-}
+/* Light mode */
+.tersedia  { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
+.dipinjam  { background: #fef3c7; color: #a16207; border-color: #fde68a; }
+.perawatan { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
 
-.dipinjam {
-  background: var(--use-bg);
-  color: var(--use);
-}
-
-.perawatan {
-  background: var(--warn-bg);
-  color: var(--warn);
-}
+/* Dark mode, mengikuti halaman Cuti & Kehadiran */
+:global(.dark) .tersedia  { background: rgb(0 201 80 / 0.10); color: #00c950; border-color: rgb(0 201 80 / 0.20); }
+:global(.dark) .dipinjam  { background: rgb(240 177 0 / 0.10); color: #f0b100; border-color: rgb(240 177 0 / 0.20); }
+:global(.dark) .perawatan { background: rgb(113 113 123 / 0.15); color: #d4d4d8; border-color: rgb(113 113 123 / 0.30); }
 
 /* ===== IKON AKSI ===== */
 .actions {

@@ -14,7 +14,7 @@ export interface Pengembalian {
 
 export const RETURN_STATUS_LABEL: Record<ReturnStatus, string> = {
   menunggu: "Menunggu",
-  maintenance: "Maintenance",
+  maintenance: "Perawatan",
   dikembalikan: "Dikembalikan",
   terlambat: "Terlambat",
 };

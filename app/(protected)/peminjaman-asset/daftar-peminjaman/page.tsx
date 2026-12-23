@@ -4,10 +4,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
-  Package, Clock, Users, Search, Plus, Eye, Pencil, Trash2, Download,
+  Package, Clock, Users, Search, Plus, Download,
   ChevronsUpDown, ChevronUp, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
-  AlertTriangle, Save, X,
 } from "lucide-react";
 
 import { STATUS_LABEL } from "./data";
@@ -15,6 +14,7 @@ import type { Peminjaman, Status } from "./data";
 import s from "./daftar-peminjaman.module.css";
 import { exportPeminjamanBulanan } from "@/lib/export-peminjaman";
 import { peminjamanApi } from "@/lib/peminjaman-api";
+import useProfile from "@/hooks/zustand/use-profile";
 
 type SortKey =
   | "aset"
@@ -23,15 +23,18 @@ type SortKey =
   | "jatuhTempo"
   | "status";
 
-type PendingSaveData = {
-  id: string;
-  aset: string;
-  peminjam: string;
-  tanggalPinjam: string;
-  jatuhTempo: string;
-};
+type Alat = { id: string; nama: string; stok: number };
 
 const PAGE_SIZES = [5, 10, 20, 50];
+
+// Garis kotak untuk dropdown alat dan kolom alasan
+const KOTAK_STYLE = {
+  width: "100%",
+  border: "1px solid var(--border)",
+  borderRadius: 10,
+  padding: "10px 12px",
+  backgroundColor: "transparent",
+};
 
 function formatTanggal(tanggal: string) {
   if (!tanggal) return "-";
@@ -44,6 +47,14 @@ function formatTanggal(tanggal: string) {
       year: "numeric",
     }
   );
+}
+
+// Tanggal hari ini (waktu lokal) dalam format YYYY-MM-DD
+function hariIni() {
+  const d = new Date();
+  const bulan = String(d.getMonth() + 1).padStart(2, "0");
+  const tanggal = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${bulan}-${tanggal}`;
 }
 
 export default function DaftarPeminjamanPage() {
@@ -59,18 +70,15 @@ export default function DaftarPeminjamanPage() {
   } | null>(null);
 
   const [toast, setToast] = useState("");
+  const [selectedAset, setSelectedAset] = useState("");
+  const [assets, setAssets] = useState<Alat[]>([]);
+  const [tglPinjam, setTglPinjam] = useState("");
 
-  const [editingLoan, setEditingLoan] = useState<Peminjaman | null>(null);
-  const [detailLoan, setDetailLoan] = useState<Peminjaman | null>(null);
-  const [pendingDeleteLoan, setPendingDeleteLoan] =
-    useState<Peminjaman | null>(null);
-  const [pendingSaveData, setPendingSaveData] =
-    useState<PendingSaveData | null>(null);
+  // Nama karyawan dari akun yang sedang login
+  const { profile } = useProfile();
+  const namaLogin = profile?.employee?.employee_name ?? "";
 
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const detailDialogRef = useRef<HTMLDialogElement>(null);
-  const deleteDialogRef = useRef<HTMLDialogElement>(null);
-  const saveDialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -79,6 +87,39 @@ export default function DaftarPeminjamanPage() {
       .then(setLoans)
       .catch((error) => setToast(error.message));
   }, []);
+
+  // Ambil asset berstatus "tersedia" dari fitur Asset
+  const muatAsset = () => {
+    peminjamanApi.assets
+      .list()
+      .then((data) =>
+        setAssets(
+          data
+            .filter((a) => a.status === "tersedia")
+            .map((a) => ({ id: a.kode, nama: a.nama, stok: a.jumlah }))
+        )
+      )
+      .catch((error) => setToast(error.message));
+  };
+
+  useEffect(muatAsset, []);
+
+  // Stok tersedia = stok awal dikurangi yang sedang dipinjam/menunggu.
+  const pilihanAlat: Alat[] = assets.map((a) => {
+    const terpakai = loans
+      .filter(
+        (l) =>
+          l.aset === a.nama &&
+          l.status !== "ditolak"
+      )
+      .reduce((total, l) => total + Number(l.jumlah ?? 1), 0);
+
+    return { ...a, stok: a.stok - terpakai };
+  }).filter((a) => a.stok > 0);
+
+  const stokDipilih = pilihanAlat.find(
+    (a) => a.nama === selectedAset
+  )?.stok;
 
   // Ringkasan peminjaman
   const stats = useMemo(
@@ -172,78 +213,35 @@ export default function DaftarPeminjamanPage() {
     );
   };
 
-  // Melihat detail peminjaman
-  const handleDetail = (kode: string) => {
-    const loan = loans.find((t) => t.kode === kode);
-
-    if (!loan) return;
-
-    setDetailLoan(loan);
-    detailDialogRef.current?.showModal();
-  };
-
-  // Menutup detail peminjaman
-  const closeDetail = () => {
-    detailDialogRef.current?.close();
-    setDetailLoan(null);
-  };
-
-  // Membuka form edit
-  const handleEdit = (kode: string) => {
-    const loan = loans.find((t) => t.kode === kode);
-
-    if (!loan) return;
-
-    setEditingLoan(loan);
-    dialogRef.current?.showModal();
-  };
-
-  // Membuka konfirmasi hapus
-  const handleDelete = (kode: string) => {
-    const loan = loans.find((t) => t.kode === kode);
-
-    if (!loan) return;
-
-    setPendingDeleteLoan(loan);
-    deleteDialogRef.current?.showModal();
-  };
-
-  // Konfirmasi hapus
-  const confirmDelete = async () => {
-    if (!pendingDeleteLoan) return;
-    try {
-      await peminjamanApi.loans.delete(pendingDeleteLoan.id);
-      setLoans((prev) =>
-        prev.filter((t) => t.id !== pendingDeleteLoan.id)
-      );
-      setToast("Peminjaman berhasil dihapus");
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Gagal menghapus peminjaman");
-      return;
-    }
-
-    setPendingDeleteLoan(null);
-    deleteDialogRef.current?.close();
-  };
-
-  // Membatalkan hapus
-  const cancelDelete = () => {
-    deleteDialogRef.current?.close();
-    setPendingDeleteLoan(null);
-  };
-
-  // Tambah atau edit peminjaman
+  // Tambah peminjaman
   const handleSave = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const d = new FormData(e.currentTarget);
 
     const aset = String(d.get("aset") ?? "").trim();
-    const peminjam = String(d.get("peminjam") ?? "").trim();
+    const peminjam = namaLogin;
     const tanggalPinjam = String(d.get("tanggalPinjam") ?? "");
     const jatuhTempo = String(d.get("jatuhTempo") ?? "");
+    const jumlah = Number(d.get("jumlah"));
+    const alasan = String(d.get("alasan") ?? "").trim();
 
-    if (!aset || !peminjam || !tanggalPinjam || !jatuhTempo) {
+    if (!aset || !peminjam || !tanggalPinjam || !jatuhTempo || !alasan) {
+      setToast("Semua kolom wajib diisi");
+      return;
+    }
+
+    if (
+      !Number.isInteger(jumlah) ||
+      jumlah < 1 ||
+      jumlah > (stokDipilih ?? 0)
+    ) {
+      setToast("Jumlah asset tidak sesuai stok yang tersedia");
+      return;
+    }
+
+    if (tanggalPinjam < hariIni() || jatuhTempo < hariIni()) {
+      setToast("Tanggal tidak boleh sebelum hari ini");
       return;
     }
 
@@ -254,28 +252,17 @@ export default function DaftarPeminjamanPage() {
       return;
     }
 
-    // Jika sedang edit, tampilkan konfirmasi
-    if (editingLoan) {
-      setPendingSaveData({
-        id: editingLoan.id,
-        aset,
-        peminjam,
-        tanggalPinjam,
-        jatuhTempo,
-      });
+    const payload = {
+      aset,
+      peminjam,
+      tanggalPinjam,
+      jatuhTempo,
+      jumlah,
+      alasan,
+    };
 
-      saveDialogRef.current?.showModal();
-      return;
-    }
-
-    // Jika tambah peminjaman baru, langsung simpan
     try {
-      const baru = await peminjamanApi.loans.create({
-        aset,
-        peminjam,
-        tanggalPinjam,
-        jatuhTempo,
-      });
+      const baru = await peminjamanApi.loans.create(payload);
       setLoans((prev) => [baru, ...prev]);
       setToast("Peminjaman berhasil ditambahkan");
     } catch (error) {
@@ -286,58 +273,29 @@ export default function DaftarPeminjamanPage() {
     setPage(1);
     setQuery("");
     setStatus("");
+    setSelectedAset("");
 
     dialogRef.current?.close();
     formRef.current?.reset();
-  };
-
-  // Konfirmasi simpan perubahan
-  const confirmSave = async () => {
-    if (!pendingSaveData) return;
-    try {
-      const updated = await peminjamanApi.loans.update(
-        pendingSaveData.id,
-        pendingSaveData
-      );
-      setLoans((prev) =>
-        prev.map((loan) =>
-          loan.id === pendingSaveData.id ? updated : loan
-        )
-      );
-      setToast("Peminjaman berhasil diubah");
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Gagal mengubah peminjaman");
-      return;
-    }
-
-    setPendingSaveData(null);
-    setEditingLoan(null);
-
-    saveDialogRef.current?.close();
-    dialogRef.current?.close();
-    formRef.current?.reset();
-  };
-
-  // Membatalkan simpan
-  const cancelSave = () => {
-    saveDialogRef.current?.close();
-    setPendingSaveData(null);
   };
 
   // Export laporan peminjaman bulan berjalan ke Excel
   const handleExport = async () => {
-    const total = await exportPeminjamanBulanan(loans);
+    // Kirim status yang sedang dipilih di filter
+    const total = await exportPeminjamanBulanan(loans, status);
 
     setToast(
       total === 0
-        ? "Tidak ada data peminjaman di bulan ini"
+        ? "Tidak ada data untuk status ini di bulan ini"
         : "Laporan bulan ini berhasil diexport"
     );
   };
 
   // Membuka form tambah
   const openAddDialog = () => {
-    setEditingLoan(null);
+    setSelectedAset("");
+    setTglPinjam("");
+    muatAsset();
     formRef.current?.reset();
     dialogRef.current?.showModal();
   };
@@ -448,6 +406,7 @@ export default function DaftarPeminjamanPage() {
             <option value="jatuh tempo">Jatuh tempo</option>
             <option value="dipinjam">Dipinjam</option>
             <option value="menunggu">Menunggu</option>
+            <option value="ditolak">Ditolak</option>
           </select>
         </label>
 
@@ -483,14 +442,13 @@ export default function DaftarPeminjamanPage() {
                 <SortHead k="tanggalPinjam" label="Tanggal Pinjam" />
                 <SortHead k="jatuhTempo" label="Jatuh Tempo" />
                 <SortHead k="status" label="Status" />
-                <th className={s.aksiHead}>Aksi</th>
               </tr>
             </thead>
 
             <tbody>
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className={s.empty}>
+                  <td colSpan={5} className={s.empty}>
                     Tidak ada peminjaman yang cocok.
                     Ubah kata kunci atau status.
                   </td>
@@ -518,39 +476,6 @@ export default function DaftarPeminjamanPage() {
                     </span>
                   </td>
 
-                  <td>
-                    <div className={s.actions}>
-                      <button
-                        type="button"
-                        className={s.iconBtn}
-                        aria-label={`Lihat ${t.kode}`}
-                        title="Lihat detail"
-                        onClick={() => handleDetail(t.kode)}
-                      >
-                        <Eye size={18} />
-                      </button>
-
-                      <button
-                        type="button"
-                        className={s.iconBtn}
-                        aria-label={`Ubah ${t.kode}`}
-                        title="Ubah"
-                        onClick={() => handleEdit(t.kode)}
-                      >
-                        <Pencil size={18} />
-                      </button>
-
-                      <button
-                        type="button"
-                        className={`${s.iconBtn} ${s.danger}`}
-                        aria-label={`Hapus ${t.kode}`}
-                        title="Hapus"
-                        onClick={() => handleDelete(t.kode)}
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -625,90 +550,50 @@ export default function DaftarPeminjamanPage() {
         </div>
       </div>
 
-      {/* Modal Detail Peminjaman */}
-      <dialog
-        ref={detailDialogRef}
-        aria-labelledby="detail-loan-title"
-        className={s.detailDialog}
-        onClose={() => setDetailLoan(null)}
-        onClick={(e) => {
-          // Klik di area backdrop (di luar isi modal) menutup modal
-          if (e.target === e.currentTarget) closeDetail();
-        }}
-      >
-        <div className={s.detailHead}>
-          <h2 id="detail-loan-title">Detail Peminjaman</h2>
-
-          <button
-            type="button"
-            className={s.closeBtn}
-            onClick={closeDetail}
-            aria-label="Tutup"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        {detailLoan && (
-          <div className={s.detailGrid}>
-            <DetailItem label="Kode peminjaman" value={detailLoan.kode} />
-            <DetailItem label="Nama peminjam" value={detailLoan.peminjam} />
-            <DetailItem label="Nama aset" value={detailLoan.aset} />
-            <DetailItem
-              label="Status"
-              value={STATUS_LABEL[detailLoan.status]}
-            />
-            <DetailItem
-              label="Tanggal peminjaman"
-              value={formatTanggal(detailLoan.tanggalPinjam)}
-            />
-            <DetailItem
-              label="Batas pengembalian"
-              value={formatTanggal(detailLoan.jatuhTempo)}
-            />
-          </div>
-        )}
-
-        <div className={s.detailFoot}>
-          <button
-            type="button"
-            className={`${s.btn} ${s.ghost}`}
-            onClick={closeDetail}
-          >
-            Tutup
-          </button>
-        </div>
-      </dialog>
-
-      {/* Modal Tambah / Edit Peminjaman */}
+      {/* Modal Tambah Peminjaman */}
       <dialog
         ref={dialogRef}
         className={s.dialog}
-        onClose={() => setEditingLoan(null)}
       >
         <form
-          key={editingLoan?.id ?? "new"}
           ref={formRef}
           onSubmit={handleSave}
         >
           <h2>
-            {editingLoan ? "Ubah peminjaman" : "Buat peminjaman"}
+            Buat peminjaman
           </h2>
 
           <p>
-            {editingLoan
-              ? "Ubah informasi peminjaman aset."
-              : "Masukkan informasi peminjaman aset."}
+            Masukkan informasi peminjaman aset.
           </p>
 
           <label>
-            Nama aset
-            <input
+            Nama asset
+            <select
               name="aset"
-              placeholder="Contoh: Laptop Dell"
               required
-              maxLength={60}
-              defaultValue={editingLoan?.aset ?? ""}
+              style={KOTAK_STYLE}
+              value={selectedAset}
+              onChange={(e) => setSelectedAset(e.target.value)}
+            >
+              <option value="">Pilih asset</option>
+              {pilihanAlat.map((a) => (
+                <option key={a.id} value={a.nama}>
+                  {a.nama} (tersedia {a.stok})
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Jumlah
+            <input
+              name="jumlah"
+              type="number"
+              required
+              min={1}
+              max={stokDipilih}
+              defaultValue={1}
             />
           </label>
 
@@ -716,10 +601,16 @@ export default function DaftarPeminjamanPage() {
             Nama peminjam
             <input
               name="peminjam"
-              placeholder="Masukkan nama peminjam"
-              required
-              maxLength={60}
-              defaultValue={editingLoan?.peminjam ?? ""}
+              value={namaLogin}
+              readOnly
+              aria-readonly="true"
+              tabIndex={-1}
+              onFocus={(e) => e.target.blur()}
+              style={{
+                cursor: "default",
+                userSelect: "none",
+                caretColor: "transparent",
+              }}
             />
           </label>
 
@@ -728,8 +619,9 @@ export default function DaftarPeminjamanPage() {
             <input
               name="tanggalPinjam"
               type="date"
+              min={hariIni()}
+              onChange={(e) => setTglPinjam(e.target.value)}
               required
-              defaultValue={editingLoan?.tanggalPinjam ?? ""}
             />
           </label>
 
@@ -738,8 +630,20 @@ export default function DaftarPeminjamanPage() {
             <input
               name="jatuhTempo"
               type="date"
+              min={tglPinjam > hariIni() ? tglPinjam : hariIni()}
               required
-              defaultValue={editingLoan?.jatuhTempo ?? ""}
+            />
+          </label>
+
+          <label>
+            Alasan peminjaman
+            <textarea
+              name="alasan"
+              style={KOTAK_STYLE}
+              placeholder="Contoh: Laptop untuk deploy dan testing aplikasi"
+              required
+              rows={3}
+              maxLength={200}
             />
           </label>
 
@@ -749,93 +653,16 @@ export default function DaftarPeminjamanPage() {
               className={`${s.btn} ${s.ghost}`}
               onClick={() => {
                 dialogRef.current?.close();
-                setEditingLoan(null);
               }}
             >
               Batal
             </button>
 
             <button type="submit" className={s.btn}>
-              {editingLoan
-                ? "Simpan perubahan"
-                : "Simpan peminjaman"}
+              Simpan peminjaman
             </button>
           </div>
         </form>
-      </dialog>
-
-      {/* Modal Konfirmasi Hapus */}
-      <dialog
-        ref={deleteDialogRef}
-        aria-labelledby="delete-loan-title"
-        className={s.confirmDialog}
-        onClose={() => setPendingDeleteLoan(null)}
-      >
-        <div className={s.confirmBody}>
-          <div className={s.confirmHead}>
-            <div className={s.confirmIcon}>
-              <AlertTriangle size={21} />
-            </div>
-            <h2 id="delete-loan-title" className={s.confirmTitle}>
-              Konfirmasi Hapus
-            </h2>
-          </div>
-
-          <p className={s.confirmText}>
-            Apakah Anda yakin ingin menghapus peminjaman{" "}
-            <strong>{pendingDeleteLoan?.kode}</strong> untuk aset{" "}
-            <strong>{pendingDeleteLoan?.aset}</strong>?
-          </p>
-
-          <div className={s.confirmActions}>
-            <button
-              type="button"
-              className={`${s.btn} ${s.ghost}`}
-              onClick={cancelDelete}
-            >
-              Batal
-            </button>
-            <button type="button" className={s.btn} onClick={confirmDelete}>
-              Ya, Hapus
-            </button>
-          </div>
-        </div>
-      </dialog>
-
-      {/* Modal Konfirmasi Simpan */}
-      <dialog
-        ref={saveDialogRef}
-        aria-labelledby="save-loan-title"
-        className={s.confirmDialog}
-        onClose={() => setPendingSaveData(null)}
-      >
-        <div className={s.confirmBody}>
-          <div className={s.confirmHead}>
-            <div className={s.confirmIcon}>
-              <Save size={21} />
-            </div>
-            <h2 id="save-loan-title" className={s.confirmTitle}>
-              Konfirmasi Simpan
-            </h2>
-          </div>
-
-          <p className={s.confirmText}>
-            Apakah Anda yakin ingin menyimpan perubahan?
-          </p>
-
-          <div className={s.confirmActions}>
-            <button
-              type="button"
-              className={`${s.btn} ${s.ghost}`}
-              onClick={cancelSave}
-            >
-              Batal
-            </button>
-            <button type="button" className={s.btn} onClick={confirmSave}>
-              Ya, Simpan
-            </button>
-          </div>
-        </div>
       </dialog>
 
       {/* Notifikasi */}
@@ -871,22 +698,6 @@ function StatCard({
       </div>
 
       <span className={s.n}>{value}</span>
-    </div>
-  );
-}
-
-// Komponen satu item pada modal detail
-function DetailItem({
-  label,
-  value,
-}: {
-  label: string;
-  value: ReactNode;
-}) {
-  return (
-    <div>
-      <p className={s.detailLabel}>{label}</p>
-      <p className={s.detailValue}>{value}</p>
     </div>
   );
 }

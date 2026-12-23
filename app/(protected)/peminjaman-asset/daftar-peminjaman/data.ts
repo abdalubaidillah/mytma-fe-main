@@ -10,6 +10,8 @@ export interface Peminjaman {
   tanggalPinjam: string;
   jatuhTempo: string;
   status: Status;
+  jumlah?: number;
+  alasan?: string;
 }
 
 export const STATUS_LABEL: Record<Status, string> = {

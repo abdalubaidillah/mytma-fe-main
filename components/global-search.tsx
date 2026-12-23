@@ -32,16 +32,16 @@ const CATEGORIES = {
         icon: Users,
         getLabel: (item: any) => item.employee_name || item.name,
         getDescription: (item: any) => [item.designation, item.department].filter(Boolean).join(" · ") || item.name,
-        getUrl: (item: any) => item.name ? `/IPI/karyawan/${encodeURIComponent(item.name)}` : "/IPI/karyawan",
-        getCategoryUrl: (query: string) => `/IPI/karyawan?search=${encodeURIComponent(query)}`,
+        getUrl: (item: any) => item.name ? `/Cuti/karyawan/${encodeURIComponent(item.name)}` : "/Cuti/karyawan",
+        getCategoryUrl: (query: string) => `/Cuti/karyawan?search=${encodeURIComponent(query)}`,
     },
     department: {
         label: "Departemen",
         icon: Building2,
         getLabel: (item: any) => item.name,
         getDescription: (item: any) => item.company || "",
-        getUrl: (item: any) => `/IPI/karyawan?department=${encodeURIComponent(item.name)}`,
-        getCategoryUrl: (query: string) => `/IPI/karyawan?department=${encodeURIComponent(query)}`,
+        getUrl: (item: any) => `/Cuti/karyawan?department=${encodeURIComponent(item.name)}`,
+        getCategoryUrl: (query: string) => `/Cuti/karyawan?department=${encodeURIComponent(query)}`,
     },
     attendance: {
         label: "Kehadiran",
@@ -51,33 +51,33 @@ const CATEGORIES = {
         getUrl: (item: any) => {
             const empName = item.employee_name || item.employee || "";
             const highlight = item.name || empName;
-            return `/IPI/kehadiran/list?highlight=${encodeURIComponent(highlight)}&date=all`;
+            return `/Cuti/kehadiran/list?highlight=${encodeURIComponent(highlight)}&date=all`;
         },
-        getCategoryUrl: (query: string) => `/IPI/kehadiran/list?highlight=${encodeURIComponent(query)}&date=all`,
+        getCategoryUrl: (query: string) => `/Cuti/kehadiran/list?highlight=${encodeURIComponent(query)}&date=all`,
     },
     leave_application: {
         label: "Daftar Cuti",
         icon: CalendarDays,
         getLabel: (item: any) => item.employee_name || item.name,
         getDescription: (item: any) => [item.leave_type, item.status].filter(Boolean).join(" · "),
-        getUrl: (item: any) => `/IPI/cuti/applications?search=${encodeURIComponent(item.employee_name || item.name || "")}`,
-        getCategoryUrl: (query: string) => `/IPI/cuti/applications?search=${encodeURIComponent(query)}`,
+        getUrl: (item: any) => `/Cuti/cuti/applications?search=${encodeURIComponent(item.employee_name || item.name || "")}`,
+        getCategoryUrl: (query: string) => `/Cuti/cuti/applications?search=${encodeURIComponent(query)}`,
     },
     shift_type: {
         label: "Tipe Shift",
         icon: Clock,
         getLabel: (item: any) => item.name,
         getDescription: (item: any) => [item.start_time, item.end_time].filter(Boolean).join(" – "),
-        getUrl: (_item: any) => "/IPI/pengaturan/attendance/shifts",
-        getCategoryUrl: (_query: string) => "/IPI/pengaturan/attendance/shifts",
+        getUrl: (_item: any) => "/Cuti/pengaturan/attendance/shifts",
+        getCategoryUrl: (_query: string) => "/Cuti/pengaturan/attendance/shifts",
     },
     leave_type: {
         label: "Tipe Cuti",
         icon: FileText,
         getLabel: (item: any) => item.name,
         getDescription: (item: any) => item.max_leaves_allowed ? `Maks ${item.max_leaves_allowed} hari` : "",
-        getUrl: (_item: any) => "/IPI/pengaturan/leave",
-        getCategoryUrl: (_query: string) => "/IPI/pengaturan/leave",
+        getUrl: (_item: any) => "/Cuti/pengaturan/leave",
+        getCategoryUrl: (_query: string) => "/Cuti/pengaturan/leave",
     },
 } as const;
 

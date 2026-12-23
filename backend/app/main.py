@@ -14,15 +14,7 @@ from pydantic import BaseModel
 
 from app.config import settings
 from app.db import Base, SessionLocal, engine
-from app.model import (
-    Asset,
-    AssetCategory,
-    AssetReturn,
-    AuditLog,
-    Loan,
-    Pemeliharaan,
-    HasilPengecekan,
-)
+from app.model import Asset, AssetCategory, AssetReturn, AuditLog, Loan, Pemeliharaan
 from app.schema import (
     AssetCreate,
     AssetUpdate,
@@ -38,15 +30,10 @@ from app.schema import (
 logger = logging.getLogger(__name__)
 
 
+
 class PemeliharaanUpdate(BaseModel):
     status: Literal["pengecekan", "perbaikan", "selesai", "rusak"]
     catatan: str | None = None
-
-
-class PengecekanCreate(BaseModel):
-    kondisi: Literal["baik", "rusak_ringan", "rusak_berat"]
-    catatan: str = ""
-    pengecek: str
 
 
 def ensure_return(db, loan: Loan) -> None:
@@ -111,10 +98,6 @@ async def lifespan(_: FastAPI):
                 # Peminjaman lama yang masih dipinjam ikut muncul di Pengembalian
                 for loan in db.query(Loan).filter(Loan.status == "dipinjam").all():
                     ensure_return(db, loan)
-                # Perbaiki status asset lama agar sesuai dengan frontend
-                db.query(Asset).filter(Asset.status == "maintenance").update(
-                    {Asset.status: "perawatan"}
-                )
                 db.commit()
             break
         except Exception:
@@ -537,14 +520,11 @@ async def process_return(return_id: int):
         item = db.get(AssetReturn, return_id)
         if not item:
             raise HTTPException(status_code=404, detail="Pengembalian tidak ditemukan")
-        if item.status in ("maintenance", "dikembalikan"):
+        if item.status == "dikembalikan":
             raise HTTPException(status_code=409, detail="Pengembalian sudah diproses")
 
-        item.status = "maintenance"
+        item.status = "dikembalikan"
         item.tanggal_aktual = date.today().isoformat()
-        db.query(Asset).filter(Asset.nama == item.nama_asset).update(
-            {Asset.status: "perawatan"}
-        )
         db.query(Loan).filter(Loan.kode == item.kode).update(
             {Loan.status: "dikembalikan"}
         )
@@ -556,49 +536,6 @@ async def process_return(return_id: int):
             jumlah=item.jumlah,
             tanggal_masuk=item.tanggal_aktual,
         ))
-        db.commit()
-        db.refresh(item)
-        return return_to_dict(item)
-
-
-@app.post("/api/pengembalian/{return_id}/selesai")
-async def complete_return(return_id: int, payload: PengecekanCreate):
-    pengecek = payload.pengecek.strip()
-    catatan = payload.catatan.strip()
-    if not pengecek:
-        raise HTTPException(status_code=422, detail="Nama pengecek wajib diisi")
-    if payload.kondisi != "baik" and not catatan:
-        raise HTTPException(status_code=422, detail="Catatan wajib diisi jika rusak")
-
-    with SessionLocal() as db:
-        item = db.get(AssetReturn, return_id)
-        if not item:
-            raise HTTPException(status_code=404, detail="Pengembalian tidak ditemukan")
-        if item.status != "maintenance":
-            raise HTTPException(status_code=409, detail="Status bukan maintenance")
-
-        item.status = "dikembalikan"
-        db.add(HasilPengecekan(
-            pengembalian_id=item.id,
-            kondisi=payload.kondisi,
-            catatan=catatan,
-            pengecek=pengecek,
-            tanggal_cek=date.today().isoformat(),
-        ))
-        db.query(Pemeliharaan).filter(Pemeliharaan.pengembalian_id == item.id).update({
-            Pemeliharaan.status: "selesai" if payload.kondisi == "baik" else "rusak",
-            Pemeliharaan.catatan: catatan,
-        })
-        db.flush()
-
-        belum_selesai = db.query(Pemeliharaan).filter(
-            Pemeliharaan.nama_asset == item.nama_asset,
-            Pemeliharaan.status != "selesai",
-        ).first()
-        if payload.kondisi == "baik" and not belum_selesai:
-            db.query(Asset).filter(Asset.nama == item.nama_asset).update(
-                {Asset.status: "tersedia"}
-            )
         db.commit()
         db.refresh(item)
         return return_to_dict(item)
@@ -621,20 +558,6 @@ async def update_maintenance(item_id: int, payload: PemeliharaanUpdate):
             raise HTTPException(status_code=404, detail="Data tidak ditemukan")
         item.status = payload.status
         item.catatan = payload.catatan
-        if item.status == "selesai":
-            db.flush()
-            db.query(AssetReturn).filter(
-                AssetReturn.id == item.pengembalian_id
-            ).update({AssetReturn.status: "dikembalikan"})
-
-            belum_selesai = db.query(Pemeliharaan).filter(
-                Pemeliharaan.nama_asset == item.nama_asset,
-                Pemeliharaan.status != "selesai",
-            ).first()
-            if not belum_selesai:
-                db.query(Asset).filter(Asset.nama == item.nama_asset).update(
-                    {Asset.status: "tersedia"}
-                )
         db.commit()
         db.refresh(item)
         return maintenance_to_dict(item)

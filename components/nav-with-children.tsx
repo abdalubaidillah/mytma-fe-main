@@ -55,8 +55,14 @@ type NavItem = {
 
 type ActiveNode = { url?: string; items?: ActiveNode[] };
 
-const isUrlMatch = (url: string | undefined, pathname: string) =>
-	!!url && url !== "#" && (pathname === url || pathname.startsWith(url + "/"));
+// URL yang hanya aktif kalau sama persis, karena awalannya dipakai menu lain
+const EXACT_URLS = ["/hrms/approvals"];
+
+const isUrlMatch = (url: string | undefined, pathname: string) => {
+	if (!url || url === "#") return false;
+	if (pathname === url) return true;
+	return !EXACT_URLS.includes(url) && pathname.startsWith(url + "/");
+};
 
 // true kalau node itu sendiri atau salah satu turunannya cocok dengan URL saat ini
 const nodeActive = (node: ActiveNode, pathname: string): boolean =>
@@ -112,7 +118,7 @@ export function NavWithChildren({
 					const hasChildren = item.items && item.items.length > 0;
 					const isGroupActive = hasChildren
 						? item.items?.some((sub) => nodeActive(sub, pathname)) || item.isActive
-						: pathname === item.url || pathname.startsWith(item.url + "/") || item.isActive;
+						: isUrlMatch(item.url, pathname) || item.isActive;
 
 					if (isCollapsed) {
 						if (hasChildren && item.items) {
@@ -122,11 +128,11 @@ export function NavWithChildren({
 										<Tooltip>
 											<TooltipTrigger asChild>
 												<DropdownMenuTrigger asChild>
-													<SidebarMenuButton 
+													<SidebarMenuButton
 														isActive={isGroupActive}
 														className={`group/item ${
-															isGroupActive 
-																? "bg-[#CD4849]/10 text-[#CD4849] border-l-[3px] border-[#CD4849] hover:bg-[#CD4849]/10 hover:text-[#CD4849] data-[state=open]:bg-[#CD4849]/10 data-[state=open]:text-[#CD4849] rounded-none rounded-r-md" 
+															isGroupActive
+																? "bg-[#CD4849]/10 text-[#CD4849] border-l-[3px] border-[#CD4849] hover:bg-[#CD4849]/10 hover:text-[#CD4849] data-[state=open]:bg-[#CD4849]/10 data-[state=open]:text-[#CD4849] rounded-none rounded-r-md"
 																: "border-l-[3px] border-transparent hover:text-[#CD4849] hover:bg-[#CD4849]/5"
 														}`}
 													>
@@ -153,7 +159,7 @@ export function NavWithChildren({
 																{subItem.title}
 															</DropdownMenuLabel>
 															{subItem.items.map((leaf) => {
-																const isLeafActive = pathname === leaf.url || pathname.startsWith(leaf.url + "/");
+																const isLeafActive = isUrlMatch(leaf.url, pathname);
 																return (
 																	<DropdownMenuItem key={leaf.title} asChild>
 																		<Link
@@ -177,11 +183,11 @@ export function NavWithChildren({
 												const isSubActive = isUrlMatch(subItem.url, pathname);
 												return (
 													<DropdownMenuItem key={subItem.title} asChild>
-														<Link 
+														<Link
 															href={subItem.url ?? "#"}
 															className={`flex items-center w-full px-2 py-1.5 cursor-pointer rounded-md transition-colors ${
-																isSubActive 
-																	? "bg-[#CD4849]/10 text-[#CD4849] font-medium" 
+																isSubActive
+																	? "bg-[#CD4849]/10 text-[#CD4849] font-medium"
 																	: "hover:text-[#CD4849] hover:bg-[#CD4849]/5"
 															}`}
 														>
@@ -198,13 +204,13 @@ export function NavWithChildren({
 
 						return (
 							<SidebarMenuItem key={item.title}>
-								<SidebarMenuButton 
-									asChild 
+								<SidebarMenuButton
+									asChild
 									isActive={isGroupActive}
 									tooltip={item.title}
 									className={`group/item ${
-										isGroupActive 
-											? "bg-[#CD4849]/10 text-[#CD4849] border-l-[3px] border-[#CD4849] hover:bg-[#CD4849]/10 hover:text-[#CD4849] rounded-none rounded-r-md" 
+										isGroupActive
+											? "bg-[#CD4849]/10 text-[#CD4849] border-l-[3px] border-[#CD4849] hover:bg-[#CD4849]/10 hover:text-[#CD4849] rounded-none rounded-r-md"
 											: "border-l-[3px] border-transparent hover:text-[#CD4849] hover:bg-[#CD4849]/5"
 									}`}
 								>
@@ -220,13 +226,13 @@ export function NavWithChildren({
 					if (!hasChildren) {
 						return (
 							<SidebarMenuItem key={item.title}>
-								<SidebarMenuButton 
-									asChild 
+								<SidebarMenuButton
+									asChild
 									isActive={isGroupActive}
 									tooltip={item.title}
 									className={`group/item ${
-										isGroupActive 
-											? "bg-[#CD4849]/10 text-[#CD4849] border-l-[3px] border-[#CD4849] hover:bg-[#CD4849]/10 hover:text-[#CD4849] rounded-none rounded-r-md" 
+										isGroupActive
+											? "bg-[#CD4849]/10 text-[#CD4849] border-l-[3px] border-[#CD4849] hover:bg-[#CD4849]/10 hover:text-[#CD4849] rounded-none rounded-r-md"
 											: "border-l-[3px] border-transparent hover:text-[#CD4849] hover:bg-[#CD4849]/5"
 									}`}
 								>
@@ -240,100 +246,100 @@ export function NavWithChildren({
 					}
 
 					return (
-					<Collapsible 
-						key={item.title} 
-						asChild 
-						open={openItem === item.title}
-						onOpenChange={(isOpen) => setOpenItem(isOpen ? item.title : null)}
-						className="group/collapsible"
-					>
-						<SidebarMenuItem>
-							<CollapsibleTrigger asChild>
-								<SidebarMenuButton 
-									tooltip={item.title}
-									className={`group/item ${
-										isGroupActive 
-											? "bg-[#CD4849]/10 text-[#CD4849] border-l-[3px] border-[#CD4849] hover:bg-[#CD4849]/10 hover:text-[#CD4849] data-[state=open]:bg-[#CD4849]/10 data-[state=open]:text-[#CD4849] rounded-none rounded-r-md" 
-											: "border-l-[3px] border-transparent hover:text-[#CD4849] hover:bg-[#CD4849]/5"
-									}`}
-								>
-									{item.icon && <item.icon className={isGroupActive ? "text-[#CD4849]" : "group-hover/item:text-[#CD4849] transition-colors"} />}
-									<span className={`transition-colors ${isGroupActive ? "font-semibold text-[#CD4849]" : "group-hover/item:text-[#CD4849]"}`}>{item.title}</span>
-									<ChevronRight className={`ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 ${isGroupActive ? "text-[#CD4849]" : "group-hover/item:text-[#CD4849]"}`} />
-								</SidebarMenuButton>
-							</CollapsibleTrigger>
-							<CollapsibleContent>
-								<SidebarMenuSub className="border-slate-200 dark:border-slate-800">
-									{item.items?.map((subItem) => {
-										const subHasChildren = subItem.items && subItem.items.length > 0;
-										const subKey = `${item.title}/${subItem.title}`;
-										const isSubGroupActive = nodeActive(subItem, pathname);
+						<Collapsible
+							key={item.title}
+							asChild
+							open={openItem === item.title}
+							onOpenChange={(isOpen) => setOpenItem(isOpen ? item.title : null)}
+							className="group/collapsible"
+						>
+							<SidebarMenuItem>
+								<CollapsibleTrigger asChild>
+									<SidebarMenuButton
+										tooltip={item.title}
+										className={`group/item ${
+											isGroupActive
+												? "bg-[#CD4849]/10 text-[#CD4849] border-l-[3px] border-[#CD4849] hover:bg-[#CD4849]/10 hover:text-[#CD4849] data-[state=open]:bg-[#CD4849]/10 data-[state=open]:text-[#CD4849] rounded-none rounded-r-md"
+												: "border-l-[3px] border-transparent hover:text-[#CD4849] hover:bg-[#CD4849]/5"
+										}`}
+									>
+										{item.icon && <item.icon className={isGroupActive ? "text-[#CD4849]" : "group-hover/item:text-[#CD4849] transition-colors"} />}
+										<span className={`transition-colors ${isGroupActive ? "font-semibold text-[#CD4849]" : "group-hover/item:text-[#CD4849]"}`}>{item.title}</span>
+										<ChevronRight className={`ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 ${isGroupActive ? "text-[#CD4849]" : "group-hover/item:text-[#CD4849]"}`} />
+									</SidebarMenuButton>
+								</CollapsibleTrigger>
+								<CollapsibleContent>
+									<SidebarMenuSub className="border-slate-200 dark:border-slate-800">
+										{item.items?.map((subItem) => {
+											const subHasChildren = subItem.items && subItem.items.length > 0;
+											const subKey = `${item.title}/${subItem.title}`;
+											const isSubGroupActive = nodeActive(subItem, pathname);
 
-										// Tingkat 2 yang punya cabang (Karyawan, Kehadiran, Cuti, Pengaturan)
-										if (subHasChildren && subItem.items) {
+											// Tingkat 2 yang punya cabang (Karyawan, Kehadiran, Cuti, Pengaturan, Persetujuan)
+											if (subHasChildren && subItem.items) {
+												return (
+													<Collapsible
+														key={subItem.title}
+														asChild
+														open={openSub === subKey}
+														onOpenChange={(isOpen) => setOpenSub(isOpen ? subKey : null)}
+														className="group/sub"
+													>
+														<SidebarMenuSubItem className="relative before:absolute before:left-[-0.6rem] before:top-3.5 before:w-2 before:h-px before:bg-slate-200">
+															<CollapsibleTrigger asChild>
+																<SidebarMenuSubButton asChild className="cursor-pointer hover:text-[#CD4849]">
+																	<button
+																		type="button"
+																		className={`w-full ${isSubGroupActive ? "text-[#CD4849] font-medium" : ""}`}
+																	>
+																		{subItem.icon && <subItem.icon className={isSubGroupActive ? "text-[#CD4849]" : ""} />}
+																		<span>{subItem.title}</span>
+																		<ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/sub:rotate-90" />
+																	</button>
+																</SidebarMenuSubButton>
+															</CollapsibleTrigger>
+															<CollapsibleContent>
+																<SidebarMenuSub className="border-slate-200 dark:border-slate-800">
+																	{subItem.items.map((leaf) => (
+																		<SidebarMenuSubItem key={leaf.title}>
+																			<SidebarMenuSubButton
+																				asChild
+																				isActive={pathname === leaf.url}
+																				className="data-[active=true]:text-[#CD4849] data-[active=true]:font-medium data-[active=true]:bg-transparent hover:text-[#CD4849]"
+																			>
+																				<Link href={leaf.url}>
+																					<span>{leaf.title}</span>
+																				</Link>
+																			</SidebarMenuSubButton>
+																		</SidebarMenuSubItem>
+																	))}
+																</SidebarMenuSub>
+															</CollapsibleContent>
+														</SidebarMenuSubItem>
+													</Collapsible>
+												);
+											}
+
+											// Tingkat 2 yang langsung link (Kalender, atau menu satu tingkat seperti Peminjaman)
 											return (
-												<Collapsible
-													key={subItem.title}
-													asChild
-													open={openSub === subKey}
-													onOpenChange={(isOpen) => setOpenSub(isOpen ? subKey : null)}
-													className="group/sub"
-												>
-													<SidebarMenuSubItem className="relative before:absolute before:left-[-0.6rem] before:top-3.5 before:w-2 before:h-px before:bg-slate-200">
-														<CollapsibleTrigger asChild>
-															<SidebarMenuSubButton asChild className="cursor-pointer hover:text-[#CD4849]">
-																<button
-																	type="button"
-																	className={`w-full ${isSubGroupActive ? "text-[#CD4849] font-medium" : ""}`}
-																>
-																	{subItem.icon && <subItem.icon className={isSubGroupActive ? "text-[#CD4849]" : ""} />}
-																	<span>{subItem.title}</span>
-																	<ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/sub:rotate-90" />
-																</button>
-															</SidebarMenuSubButton>
-														</CollapsibleTrigger>
-														<CollapsibleContent>
-															<SidebarMenuSub className="border-slate-200 dark:border-slate-800">
-																{subItem.items.map((leaf) => (
-																	<SidebarMenuSubItem key={leaf.title}>
-																		<SidebarMenuSubButton
-																			asChild
-																			isActive={pathname === leaf.url}
-																			className="data-[active=true]:text-[#CD4849] data-[active=true]:font-medium data-[active=true]:bg-transparent hover:text-[#CD4849]"
-																		>
-																			<Link href={leaf.url}>
-																				<span>{leaf.title}</span>
-																			</Link>
-																		</SidebarMenuSubButton>
-																	</SidebarMenuSubItem>
-																))}
-															</SidebarMenuSub>
-														</CollapsibleContent>
-													</SidebarMenuSubItem>
-												</Collapsible>
+												<SidebarMenuSubItem key={subItem.title} className="relative before:absolute before:left-[-0.6rem] before:top-1/2 before:w-2 before:h-px before:bg-slate-200">
+													<SidebarMenuSubButton
+														asChild
+														isActive={isUrlMatch(subItem.url, pathname)}
+														className="data-[active=true]:text-[#CD4849] data-[active=true]:font-medium data-[active=true]:bg-transparent hover:text-[#CD4849]"
+													>
+														<Link href={subItem.url ?? "#"}>
+															{subItem.icon && <subItem.icon />}
+															<span>{subItem.title}</span>
+														</Link>
+													</SidebarMenuSubButton>
+												</SidebarMenuSubItem>
 											);
-										}
-
-										// Tingkat 2 yang langsung link (Kalender, atau menu satu tingkat seperti Peminjaman Asset)
-										return (
-											<SidebarMenuSubItem key={subItem.title} className="relative before:absolute before:left-[-0.6rem] before:top-1/2 before:w-2 before:h-px before:bg-slate-200">
-												<SidebarMenuSubButton 
-													asChild 
-													isActive={isUrlMatch(subItem.url, pathname)}
-													className="data-[active=true]:text-[#CD4849] data-[active=true]:font-medium data-[active=true]:bg-transparent hover:text-[#CD4849]"
-												>
-													<Link href={subItem.url ?? "#"}>
-														{subItem.icon && <subItem.icon />}
-														<span>{subItem.title}</span>
-													</Link>
-												</SidebarMenuSubButton>
-											</SidebarMenuSubItem>
-										);
-									})}
-								</SidebarMenuSub>
-							</CollapsibleContent>
-						</SidebarMenuItem>
-					</Collapsible>
+										})}
+									</SidebarMenuSub>
+								</CollapsibleContent>
+							</SidebarMenuItem>
+						</Collapsible>
 					);
 				})}
 			</SidebarMenu>

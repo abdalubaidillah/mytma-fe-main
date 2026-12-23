@@ -6,25 +6,11 @@ import {
 	Users,
 	CalendarCheck,
 	CalendarOff,
-	Wallet,
 	CheckSquare,
-	BarChart3,
 	Settings2,
 	Building2,
-	Clock,
 	CalendarDays,
 	ClipboardList,
-	UserCheck,
-	GitBranch,
-	Briefcase,
-	UsersRound,
-	CalendarClock,
-	CalendarRange,
-	CalendarMinus,
-	Scale,
-	Receipt,
-	FileText,
-	ListChecks,
 	History,
 } from "lucide-react";
 
@@ -44,7 +30,7 @@ const data = {
 	],
 	hrms_collapsible: [
 		{
-			title: "IPI",
+			title: "Cuti",
 			url: "#",
 			icon: Building2,
 			isActive: false,
@@ -81,6 +67,11 @@ const data = {
 						{ title: "Cuti", url: "/IPI/pengaturan/attendance/leave" },
 					],
 				},
+				{
+					title: "Persetujuan",
+					icon: CheckSquare,
+					url: "/hrms/approvals",
+				},
 			],
 		},
 		{
@@ -92,30 +83,17 @@ const data = {
 				{ title: "Kategori", url: "/peminjaman-asset/daftar-kategori" },
 				{ title: "Asset", url: "/peminjaman-asset/daftar-asset" },
 				{ title: "Peminjaman", url: "/peminjaman-asset/daftar-peminjaman" },
-				{ title: "Pengembalian", url: "/peminjaman-asset/daftar-pengembalian" },
+				{
+					title: "Persetujuan",
+					icon: CheckSquare,
+					items: [
+						{ title: "Peminjaman", url: "/hrms/approvals/asset" },
+						{ title: "Pengembalian", url: "/peminjaman-asset/daftar-pengembalian" },
+					],
+				},
 			],
 		},
 	],
-	approval: [
-    {
-        title: "Persetujuan",
-        url: "#",
-        icon: CheckSquare,
-        isActive: false,
-        items: [
-            {
-                title: "Cuti & Kehadiran",
-                icon: CalendarCheck,
-                url: "/hrms/approvals",
-            },
-            {
-                title: "Asset",
-                icon: ClipboardList,
-                url: "/hrms/approvals/asset",
-            },
-        ],
-    },
-],
 	operations: [
 		{
 			name: "Audit Trail",
@@ -134,7 +112,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 			<SidebarContent>
 				<NavWithoutChildren items={data.core} />
 				<NavWithChildren items={data.hrms_collapsible} />
-				<NavWithChildren items={data.approval} />
 				<NavWithoutChildren items={data.operations} />
 			</SidebarContent>
 			<SidebarFooter>

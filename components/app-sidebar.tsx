@@ -87,7 +87,7 @@ const data = {
 					title: "Persetujuan",
 					icon: CheckSquare,
 					items: [
-						{ title: "Peminjaman", url: "/hrms/approvals/asset" },
+						{ title: "Peminjaman", url: "/peminjaman-asset/persetujuan-peminjaman" },
 						{ title: "Pengembalian", url: "/peminjaman-asset/daftar-pengembalian" },
 					],
 				},

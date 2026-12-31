@@ -29,6 +29,7 @@ class AssetCreate(BaseModel):
     kategori: str = Field(min_length=1, max_length=60)
     jumlah: int = Field(ge=1)
     status: str = "tersedia"
+    gambar: str | None = Field(default=None, max_length=2_000_000)
 
 
 class AssetUpdate(BaseModel):
@@ -36,6 +37,7 @@ class AssetUpdate(BaseModel):
     kategori: str = Field(min_length=1, max_length=60)
     jumlah: int = Field(ge=1)
     status: str | None = None
+    gambar: str | None = Field(default=None, max_length=2_000_000)
 
 
 class LoanCreate(BaseModel):

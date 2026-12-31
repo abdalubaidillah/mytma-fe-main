@@ -35,6 +35,7 @@ export type AssetApi = {
   kode: string;
   kategori: string;
   jumlah: number;
+  gambar?: string | null;
   status: "tersedia" | "dipinjam" | "perawatan";
 };
 
@@ -65,6 +66,7 @@ type AssetUpdatePayload = {
   nama: string;
   kategori: string;
   jumlah: number;
+  gambar?: string | null;
   status?: AssetApi["status"];
 };
 type LoanCreatePayload = {

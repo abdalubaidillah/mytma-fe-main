@@ -7,6 +7,7 @@ export interface Asset {
   kategori: string;
   jumlah: number;
   status: Status;
+  gambar?: string; // URL atau data gambar
 }
 
 export const CATEGORIES = [

@@ -1,5 +1,5 @@
 "use client";
-/* eslint-disable react-hooks/static-components */
+/* eslint-disable react-hooks/static-components, @next/next/no-img-element */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -24,6 +24,7 @@ type PendingSaveData = {
   nama: string;
   kategori: string;
   jumlah: number;
+  gambar: string;
 };
 
 const PAGE_SIZES = [5, 10, 20, 50];
@@ -44,6 +45,7 @@ export default function AssetPage() {
   const [pendingDeleteAsset, setPendingDeleteAsset] = useState<Asset | null>(null);
   const [pendingSaveData, setPendingSaveData] = useState<PendingSaveData | null>(null);
   const [detailAsset, setDetailAsset] = useState<Asset | null>(null);
+  const [gambar, setGambar] = useState("");
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
@@ -136,6 +138,32 @@ export default function AssetPage() {
     );
   };
 
+  // Memperkecil gambar sebelum disimpan
+  const handleGambar = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    if (!file) return;
+
+    try {
+      const bitmap = await createImageBitmap(file);
+      const skala = Math.min(1, 600 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * skala);
+      canvas.height = Math.round(bitmap.height * skala);
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      setGambar(canvas.toDataURL("image/jpeg", 0.8));
+    } catch {
+      setToast("File gambar tidak bisa dibaca");
+    }
+
+    input.value = "";
+  };
+
   // Melihat detail asset beserta barcode
   const handleDetail = (kode: string) => {
     const asset = tools.find((t) => t.kode === kode);
@@ -189,6 +217,7 @@ export default function AssetPage() {
     if (!asset) return;
 
     setEditingAsset(asset);
+    setGambar(asset.gambar ?? "");
     dialogRef.current?.showModal();
   };
 
@@ -245,6 +274,7 @@ export default function AssetPage() {
         nama,
         kategori,
         jumlah,
+        gambar,
       });
 
       saveDialogRef.current?.showModal();
@@ -258,6 +288,7 @@ export default function AssetPage() {
         kategori,
         jumlah,
         status: "tersedia",
+        gambar,
       });
       setTools((prev) => [baru, ...prev]);
       setToast("Asset berhasil ditambahkan");
@@ -269,6 +300,7 @@ export default function AssetPage() {
     setPage(1);
     setQuery("");
     setCategory("");
+    setGambar("");
     formRef.current?.reset();
     dialogRef.current?.close();
   };
@@ -309,6 +341,7 @@ export default function AssetPage() {
   // Membuka form tambah asset
   const openAddDialog = () => {
     setEditingAsset(null);
+    setGambar("");
     formRef.current?.reset();
     dialogRef.current?.showModal();
   };
@@ -440,9 +473,20 @@ export default function AssetPage() {
               {rows.map((t) => (
                 <tr key={t.kode}>
                   <td>
-                    <div className={s.nameCell}>
-                      <b>{t.nama}</b>
-                      <small>{t.kode}</small>
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                      {t.gambar && (
+                        <img
+                          src={t.gambar}
+                          alt={t.nama}
+                          width={40}
+                          height={40}
+                          style={{ objectFit: "cover", borderRadius: "8px" }}
+                        />
+                      )}
+                      <div className={s.nameCell}>
+                        <b>{t.nama}</b>
+                        <small>{t.kode}</small>
+                      </div>
                     </div>
                   </td>
 
@@ -611,6 +655,23 @@ export default function AssetPage() {
             />
           </label>
 
+          <label>
+            Gambar asset
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleGambar(e.target)}
+            />
+          </label>
+
+          {gambar && (
+            <img
+              src={gambar}
+              alt="Preview asset"
+              style={{ width: "100%", maxHeight: "160px", objectFit: "contain" }}
+            />
+          )}
+
           <div className={s.dlgActions}>
             <button
               type="button"
@@ -618,6 +679,7 @@ export default function AssetPage() {
               onClick={() => {
                 dialogRef.current?.close();
                 setEditingAsset(null);
+                setGambar("");
               }}
             >
               Batal
@@ -653,6 +715,19 @@ export default function AssetPage() {
             Detail Asset
           </h2>
 
+          {detailAsset?.gambar && (
+            <img
+              src={detailAsset.gambar}
+              alt={detailAsset.nama}
+              style={{
+                width: "100%",
+                maxHeight: "200px",
+                objectFit: "contain",
+                marginBottom: "18px",
+              }}
+            />
+          )}
+
           {detailAsset && (
             <dl
               style={{
@@ -680,21 +755,9 @@ export default function AssetPage() {
             </dl>
           )}
 
-          <div style={{ textAlign: "center", marginBottom: "22px" }}>
-            <div
-              ref={qrWrapRef}
-              style={{
-                background: "#fff",
-                padding: "14px",
-                borderRadius: "12px",
-                display: "inline-block",
-              }}
-            >
-              {detailAsset && <QRCodeSVG value={detailAsset.kode} size={180} />}
-            </div>
-            <p style={{ margin: "10px 0 0", color: "#b8b8b8", fontSize: "13px" }}>
-              Scan barcode ini untuk menampilkan data asset
-            </p>
+          {/* QR disembunyikan, tetap dipakai untuk unduh barcode */}
+          <div ref={qrWrapRef} style={{ display: "none" }}>
+            {detailAsset && <QRCodeSVG value={detailAsset.kode} size={180} />}
           </div>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>

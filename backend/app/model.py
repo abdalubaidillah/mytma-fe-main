@@ -1,5 +1,6 @@
 from sqlalchemy import Float, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.dialects.mysql import MEDIUMTEXT
 
 from app.db import Base
 
@@ -31,6 +32,9 @@ class Asset(Base):
     kategori: Mapped[str] = mapped_column(String(60), nullable=False)
     jumlah: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
+    gambar: Mapped[str | None] = mapped_column(
+        Text().with_variant(MEDIUMTEXT(), "mysql", "mariadb"), nullable=True
+    )
 
 
 class Loan(Base):

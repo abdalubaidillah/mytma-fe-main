@@ -129,6 +129,7 @@ def asset_to_dict(asset: Asset) -> dict[str, Any]:
         "kategori": asset.kategori,
         "jumlah": asset.jumlah,
         "status": asset.status,
+        "gambar": asset.gambar,
     }
 
 
@@ -381,6 +382,7 @@ async def create_asset(payload: AssetCreate):
             kategori=payload.kategori,
             jumlah=payload.jumlah,
             status=payload.status,
+            gambar=payload.gambar,
         )
         db.add(asset)
         db.commit()
@@ -399,10 +401,11 @@ async def update_asset(kode: str, payload: AssetUpdate):
         asset.jumlah = payload.jumlah
         if payload.status:
             asset.status = payload.status
+        if payload.gambar is not None:
+            asset.gambar = payload.gambar
         db.commit()
         db.refresh(asset)
         return asset_to_dict(asset)
-
 
 @app.delete("/api/assets/{kode}", status_code=204)
 async def delete_asset(kode: str):
